@@ -25,6 +25,7 @@ export const metadata: Metadata = {
   title: "HRM System — Human Resource Management",
   description:
     "Bilingual (English / Khmer) Human Resource Management System for Core HR, Organization, Leave, and Employee Self-Service.",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

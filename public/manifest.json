@@ -1,0 +1,9 @@
+{
+  "name": "HRM System — Human Resource Management",
+  "short_name": "HRM System",
+  "description": "Bilingual English/Khmer Enterprise Human Resource Management System",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#2563eb"
+}

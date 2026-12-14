@@ -5,12 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
-  FiAward,
+  FiBarChart2,
   FiBookOpen,
   FiBriefcase,
   FiCalendar,
+  FiCheckSquare,
   FiClipboard,
   FiClock,
+  FiCpu,
   FiDollarSign,
   FiFileText,
   FiGlobe,
@@ -30,6 +32,7 @@ import {
   FiX,
 } from "react-icons/fi";
 import { RiOrganizationChart } from "react-icons/ri";
+import { AiAssistantWidget } from "@/components/AiAssistantWidget";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { useTheme } from "@/components/ThemeProvider";
@@ -85,6 +88,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     { href: "/performance", label: t.nav.performance, icon: FiTarget, show: true },
     { href: "/learning", label: t.nav.learning, icon: FiBookOpen, show: true },
     { href: "/engagement", label: t.nav.engagement, icon: FiHeart, show: true },
+    { href: "/analytics", label: t.nav.analytics, icon: FiBarChart2, show: true },
+    { href: "/compliance", label: t.nav.compliance, icon: FiCheckSquare, show: true },
+    { href: "/integrations", label: t.nav.integrations, icon: FiCpu, show: hasPermission("rbac.view") },
     {
       href: "/helpdesk",
       label: t.nav.helpdesk,
@@ -259,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">
+        <main id="main-content" className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 8 }}
@@ -269,6 +275,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {children}
           </motion.div>
         </main>
+        <AiAssistantWidget />
       </div>
     </div>
   );

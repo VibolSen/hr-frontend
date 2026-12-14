@@ -26,6 +26,11 @@ export const metadata: Metadata = {
   description:
     "Bilingual (English / Khmer) Human Resource Management System for Core HR, Organization, Leave, and Employee Self-Service.",
   manifest: "/manifest.json",
+  icons: {
+    icon: [{ url: "/logo/HR.svg", type: "image/svg+xml" }],
+    shortcut: ["/logo/HR.svg"],
+    apple: ["/logo/HR.svg"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

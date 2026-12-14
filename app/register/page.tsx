@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -48,8 +49,20 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950">
       <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-8">
-        <h1 className="text-xl font-bold mb-1">{t.auth.signUp}</h1>
-        <p className="text-xs text-slate-500 mb-6">{t.auth.signInSubtitle}</p>
+        <div className="flex items-center gap-3 mb-6">
+          <Image
+            src="/logo/HR.svg"
+            alt={t.app.name}
+            width={44}
+            height={44}
+            className="h-11 w-11 rounded-xl object-contain shrink-0"
+            priority
+          />
+          <div>
+            <h1 className="text-xl font-bold">{t.auth.signUp}</h1>
+            <p className="text-xs text-slate-500">{t.auth.signInSubtitle}</p>
+          </div>
+        </div>
 
         {error && (
           <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-600 dark:text-red-300">

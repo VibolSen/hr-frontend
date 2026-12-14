@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -137,9 +138,14 @@ export default function LoginPage() {
         className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-8"
       >
         <div className="flex items-center gap-3 mb-6">
-          <div className="h-11 w-11 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-            HR
-          </div>
+          <Image
+            src="/logo/HR.svg"
+            alt={t.app.name}
+            width={44}
+            height={44}
+            className="h-11 w-11 rounded-xl object-contain shrink-0"
+            priority
+          />
           <div>
             <h1 className="text-xl font-bold">{t.auth.welcomeBack}</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -135,9 +136,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
           <Link href="/dashboard" className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-sm">
-              HR
-            </div>
+            <Image
+              src="/logo/HR.svg"
+              alt={t.app.name}
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-xl object-contain shrink-0"
+              priority
+            />
             <div>
               <p className="font-bold text-sm leading-tight">{t.app.name}</p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">

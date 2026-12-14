@@ -5,8 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
+  FiBriefcase,
   FiCalendar,
   FiClipboard,
+  FiClock,
+  FiDollarSign,
+  FiFileText,
   FiGlobe,
   FiHelpCircle,
   FiHome,
@@ -16,6 +20,7 @@ import {
   FiMoon,
   FiShield,
   FiSun,
+  FiUserCheck,
   FiUsers,
   FiX,
 } from "react-icons/fi";
@@ -66,6 +71,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       show: hasPermission("employees.view"),
     },
     { href: "/leave", label: t.nav.leave, icon: FiCalendar, show: true },
+    { href: "/attendance", label: t.nav.attendance, icon: FiClock, show: true },
+    { href: "/lifecycle", label: t.nav.lifecycle, icon: FiUserCheck, show: true },
+    { href: "/documents", label: t.nav.documents, icon: FiFileText, show: true },
+    { href: "/manager", label: t.nav.manager, icon: FiBriefcase, show: hasPermission("leave.approve") },
+    { href: "/payroll", label: t.nav.payroll, icon: FiDollarSign, show: true },
     {
       href: "/helpdesk",
       label: t.nav.helpdesk,

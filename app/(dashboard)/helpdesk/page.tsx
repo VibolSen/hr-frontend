@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiBookOpen, FiHelpCircle, FiPlus, FiSearch } from "react-icons/fi";
+import { FiBookOpen, FiMessageSquare, FiPlus, FiSearch } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useLocale } from "@/components/LocaleProvider";
+import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
 interface TicketRow {
   id: number;
@@ -72,25 +73,17 @@ export default function HelpdeskPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <FiHelpCircle className="w-6 h-6 text-blue-600" />
-          {t.helpdesk.title}
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t.helpdesk.subtitle}</p>
-      </div>
-
+    <SubSidebarLayout
+      title={t.helpdesk.title}
+      subtitle={t.helpdesk.subtitle}
+      items={[
+        { key: "tickets", label: t.helpdesk.tickets, icon: FiMessageSquare, badge: tickets.length },
+        { key: "kb", label: t.helpdesk.knowledgeBase, icon: FiBookOpen, badge: articles.length },
+      ]}
+      activeKey={tab}
+      onChange={setTab}
+    >
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
-
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        <button onClick={() => setTab("tickets")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "tickets" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.helpdesk.tickets}
-        </button>
-        <button onClick={() => setTab("kb")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "kb" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.helpdesk.knowledgeBase}
-        </button>
-      </div>
 
       {tab === "tickets" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -163,6 +156,6 @@ export default function HelpdeskPage() {
           </div>
         </div>
       )}
-    </div>
+    </SubSidebarLayout>
   );
 }

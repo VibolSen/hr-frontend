@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FiDownload, FiPlus, FiSearch, FiUpload, FiUsers } from "react-icons/fi";
+import { FiDownload, FiPlus, FiSearch, FiSliders, FiUpload, FiUsers } from "react-icons/fi";
 import { API_BASE_URL, ApiError, apiRequest, getAuthToken } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
 interface EmployeeRow {
   id: number;
@@ -182,16 +183,11 @@ export default function EmployeesPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <FiUsers className="w-6 h-6 text-blue-600" />
-            {t.employees.title}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t.employees.subtitle}</p>
-        </div>
-        <div className="flex gap-2">
+    <SubSidebarLayout
+      title={t.employees.title}
+      subtitle={t.employees.subtitle}
+      actions={
+        <>
           <button
             onClick={handleExport}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
@@ -208,25 +204,18 @@ export default function EmployeesPage() {
               {t.employees.addEmployee}
             </button>
           )}
-        </div>
-      </div>
-
+        </>
+      }
+      items={[
+        { key: "list", label: t.employees.title, icon: FiUsers, badge: employees.length },
+        { key: "custom_fields", label: t.employees.customFields, icon: FiSliders, badge: customFields.length },
+        { key: "import", label: t.app.importCsv, icon: FiUpload, hidden: !canManage },
+      ]}
+      activeKey={tab}
+      onChange={setTab}
+    >
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{error}</div>}
-
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        <button onClick={() => setTab("list")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "list" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.employees.title}
-        </button>
-        <button onClick={() => setTab("custom_fields")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "custom_fields" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.employees.customFields}
-        </button>
-        {canManage && (
-          <button onClick={() => setTab("import")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "import" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-            {t.app.importCsv}
-          </button>
-        )}
-      </div>
 
       {showCreate && (
         <form onSubmit={handleCreate} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -357,6 +346,6 @@ export default function EmployeesPage() {
           )}
         </div>
       )}
-    </div>
+    </SubSidebarLayout>
   );
 }

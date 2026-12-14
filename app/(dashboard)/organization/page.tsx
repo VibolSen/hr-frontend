@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiMapPin, FiPlus, FiUsers } from "react-icons/fi";
+import { FiBriefcase, FiDollarSign, FiMapPin, FiPlus, FiUsers } from "react-icons/fi";
 import { RiOrganizationChart } from "react-icons/ri";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
 interface OrgNode {
   id: number;
@@ -174,38 +175,21 @@ export default function OrganizationPage() {
   };
 
   const tabs = [
-    { key: "chart", label: t.org.orgChart },
-    { key: "departments", label: t.org.departments },
-    { key: "teams", label: t.org.teams },
-    { key: "locations", label: t.org.locations },
-    { key: "cost_centers", label: t.org.costCenters },
-  ] as const;
+    { key: "chart" as const, label: t.org.orgChart, icon: RiOrganizationChart },
+    { key: "departments" as const, label: t.org.departments, icon: FiBriefcase, badge: departments.length },
+    { key: "teams" as const, label: t.org.teams, icon: FiUsers, badge: teams.length },
+    { key: "locations" as const, label: t.org.locations, icon: FiMapPin, badge: locations.length },
+    { key: "cost_centers" as const, label: t.org.costCenters, icon: FiDollarSign, badge: costCenters.length },
+  ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <RiOrganizationChart className="w-6 h-6 text-blue-600" />
-          {t.org.title}
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t.org.subtitle}</p>
-      </div>
-
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        {tabs.map((item) => (
-          <button
-            key={item.key}
-            onClick={() => setTab(item.key)}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold ${
-              tab === item.key
-                ? "bg-blue-600 text-white"
-                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+    <SubSidebarLayout
+      title={t.org.title}
+      subtitle={t.org.subtitle}
+      items={tabs}
+      activeKey={tab}
+      onChange={setTab}
+    >
 
       {tab === "chart" && (
         <div className="rounded-2xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-6 overflow-x-auto space-y-4">
@@ -334,6 +318,6 @@ export default function OrganizationPage() {
           </div>
         </div>
       )}
-    </div>
+    </SubSidebarLayout>
   );
 }

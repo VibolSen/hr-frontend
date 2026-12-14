@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiAward, FiHeart } from "react-icons/fi";
+import { FiAward, FiClipboard } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useLocale } from "@/components/LocaleProvider";
+import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
 interface EngagementOverview {
   surveys: {
@@ -67,25 +68,17 @@ export default function EngagementPage() {
   if (!data) return <p className="text-sm text-slate-500">{t.app.loading}</p>;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <FiHeart className="w-6 h-6 text-pink-600" />
-          {t.engagement.title}
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t.engagement.subtitle}</p>
-      </div>
-
+    <SubSidebarLayout
+      title={t.engagement.title}
+      subtitle={t.engagement.subtitle}
+      items={[
+        { key: "surveys", label: t.engagement.surveysTab, icon: FiClipboard, badge: data.surveys.length },
+        { key: "recognition", label: t.engagement.recognitionTab, icon: FiAward, badge: data.recognitions.length },
+      ]}
+      activeKey={tab}
+      onChange={setTab}
+    >
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
-
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        <button onClick={() => setTab("surveys")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "surveys" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.engagement.surveysTab}
-        </button>
-        <button onClick={() => setTab("recognition")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "recognition" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.engagement.recognitionTab}
-        </button>
-      </div>
 
       {tab === "surveys" && (
         <div className="space-y-4">
@@ -137,6 +130,6 @@ export default function EngagementPage() {
           )}
         </div>
       )}
-    </div>
+    </SubSidebarLayout>
   );
 }

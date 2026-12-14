@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiAlertTriangle, FiCheck, FiClock, FiMapPin, FiX } from "react-icons/fi";
+import { FiAlertTriangle, FiCalendar, FiCheck, FiClock, FiFileText, FiMapPin, FiTrendingUp, FiX } from "react-icons/fi";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
 interface AttendanceRow {
   id: number;
@@ -180,35 +181,31 @@ export default function AttendancePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <FiClock className="w-6 h-6 text-blue-600" />
-            {t.attendance.title}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t.attendance.subtitle}</p>
-        </div>
-        <div className="flex gap-2">
+    <SubSidebarLayout
+      title={t.attendance.title}
+      subtitle={t.attendance.subtitle}
+      actions={
+        <>
           <button onClick={handleClockIn} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
             <FiMapPin className="w-4 h-4" /> {t.attendance.clockIn}
           </button>
           <button onClick={handleClockOut} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-sm font-semibold">
             <FiClock className="w-4 h-4" /> {t.attendance.clockOut}
           </button>
-        </div>
-      </div>
-
+        </>
+      }
+      items={[
+        { key: "clock", label: t.attendance.clockTab, icon: FiClock, badge: logs.length },
+        { key: "shifts", label: t.attendance.shiftsTab, icon: FiCalendar, badge: shifts.length },
+        { key: "overtime", label: t.attendance.overtimeTab, icon: FiTrendingUp, badge: overtimes.length },
+        { key: "timesheets", label: t.attendance.timesheetsTab, icon: FiFileText, badge: timesheets.length },
+        { key: "exceptions", label: t.attendance.exceptionsTab, icon: FiAlertTriangle, badge: exceptions.length },
+      ]}
+      activeKey={tab}
+      onChange={setTab}
+    >
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{error}</div>}
-
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        {(["clock", "shifts", "overtime", "timesheets", "exceptions"] as const).map((k) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === k ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-            {k === "clock" ? t.attendance.clockTab : k === "shifts" ? t.attendance.shiftsTab : k === "overtime" ? t.attendance.overtimeTab : k === "timesheets" ? t.attendance.timesheetsTab : t.attendance.exceptionsTab}
-          </button>
-        ))}
-      </div>
 
       {tab === "clock" && (
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
@@ -325,6 +322,6 @@ export default function AttendancePage() {
           )}
         </div>
       )}
-    </div>
+    </SubSidebarLayout>
   );
 }

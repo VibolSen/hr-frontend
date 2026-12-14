@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiAward, FiBookOpen } from "react-icons/fi";
+import { FiAward, FiBookOpen, FiDollarSign } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useLocale } from "@/components/LocaleProvider";
+import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
 interface LearningOverview {
   courses: { id: number; code: string; title_en: string; title_km?: string; provider: string; duration_hours: number; cost: string }[];
@@ -56,24 +57,18 @@ export default function LearningPage() {
   if (!data) return <p className="text-sm text-slate-500">{t.app.loading}</p>;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <FiBookOpen className="w-6 h-6 text-blue-600" />
-          {t.learning.title}
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t.learning.subtitle}</p>
-      </div>
-
+    <SubSidebarLayout
+      title={t.learning.title}
+      subtitle={t.learning.subtitle}
+      items={[
+        { key: "catalog", label: t.learning.catalogTab, icon: FiBookOpen, badge: data.courses.length },
+        { key: "skills", label: t.learning.skillsTab, icon: FiAward, badge: data.skill_gaps.length + data.certifications.length },
+        { key: "budgets", label: t.learning.budgetsTab, icon: FiDollarSign, badge: data.budgets.length },
+      ]}
+      activeKey={tab}
+      onChange={setTab}
+    >
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
-
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        {(["catalog", "skills", "budgets"] as const).map((k) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === k ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-            {k === "catalog" ? t.learning.catalogTab : k === "skills" ? t.learning.skillsTab : t.learning.budgetsTab}
-          </button>
-        ))}
-      </div>
 
       {tab === "catalog" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -144,6 +139,6 @@ export default function LearningPage() {
           ))}
         </div>
       )}
-    </div>
+    </SubSidebarLayout>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiCheckCircle, FiEdit3, FiFileText, FiUpload } from "react-icons/fi";
+import { FiCheckCircle, FiCopy, FiEdit3, FiFolder, FiUpload } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
 interface DocRow {
   id: number;
@@ -94,24 +95,18 @@ export default function DocumentsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <FiFileText className="w-6 h-6 text-blue-600" />
-          {t.documents.title}
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t.documents.subtitle}</p>
-      </div>
-
+    <SubSidebarLayout
+      title={t.documents.title}
+      subtitle={t.documents.subtitle}
+      items={[
+        { key: "repo", label: t.documents.repoTab, icon: FiFolder, badge: docs.length },
+        { key: "templates", label: t.documents.templatesTab, icon: FiCopy, badge: templates.length },
+        { key: "signatures", label: t.documents.signaturesTab, icon: FiEdit3, badge: sigs.length },
+      ]}
+      activeKey={tab}
+      onChange={setTab}
+    >
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
-
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        {(["repo", "templates", "signatures"] as const).map((k) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === k ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-            {k === "repo" ? t.documents.repoTab : k === "templates" ? t.documents.templatesTab : t.documents.signaturesTab}
-          </button>
-        ))}
-      </div>
 
       {tab === "repo" && (
         <div className="space-y-4">
@@ -181,6 +176,6 @@ export default function DocumentsPage() {
           ))}
         </div>
       )}
-    </div>
+    </SubSidebarLayout>
   );
 }

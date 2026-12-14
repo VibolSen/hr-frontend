@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiCheck, FiDollarSign, FiPlay, FiPlus } from "react-icons/fi";
+import { FiCheck, FiCreditCard, FiDollarSign, FiHeart, FiPlay, FiPlus } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
 interface PayrollRunRow {
   id: number;
@@ -133,36 +134,26 @@ export default function PayrollPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <FiDollarSign className="w-6 h-6 text-blue-600" />
-            {t.payroll.title}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t.payroll.subtitle}</p>
-        </div>
-        {canManagePayroll && (
+    <SubSidebarLayout
+      title={t.payroll.title}
+      subtitle={t.payroll.subtitle}
+      actions={
+        canManagePayroll ? (
           <button onClick={processPayroll} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
             <FiPlay className="w-4 h-4" /> {t.payroll.processPayroll}
           </button>
-        )}
-      </div>
-
+        ) : undefined
+      }
+      items={[
+        { key: "runs", label: t.payroll.runsTab, icon: FiDollarSign, badge: runs.length || payslips.length },
+        { key: "benefits", label: t.payroll.benefitsTab, icon: FiHeart, badge: benefits.length },
+        { key: "expenses", label: t.payroll.expensesTab, icon: FiCreditCard, badge: expenses.length },
+      ]}
+      activeKey={tab}
+      onChange={setTab}
+    >
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{error}</div>}
-
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        <button onClick={() => setTab("runs")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "runs" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.payroll.runsTab}
-        </button>
-        <button onClick={() => setTab("benefits")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "benefits" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.payroll.benefitsTab}
-        </button>
-        <button onClick={() => setTab("expenses")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "expenses" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.payroll.expensesTab}
-        </button>
-      </div>
 
       {tab === "runs" && (
         <div className="space-y-6">
@@ -265,6 +256,6 @@ export default function PayrollPage() {
           </div>
         </div>
       )}
-    </div>
+    </SubSidebarLayout>
   );
 }

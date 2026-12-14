@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiCheckSquare, FiRefreshCw, FiSquare, FiUserCheck } from "react-icons/fi";
+import { FiCheckSquare, FiRefreshCw, FiSquare, FiUserCheck, FiUserMinus } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
 interface OnboardingCaseRow {
   id: number;
@@ -105,32 +106,24 @@ export default function LifecyclePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <FiUserCheck className="w-6 h-6 text-blue-600" />
-            {t.lifecycle.title}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t.lifecycle.subtitle}</p>
-        </div>
-        {canManage && tab === "offboarding" && (
+    <SubSidebarLayout
+      title={t.lifecycle.title}
+      subtitle={t.lifecycle.subtitle}
+      actions={
+        canManage && tab === "offboarding" ? (
           <button onClick={runAutoDeactivate} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">
             <FiRefreshCw className="w-4 h-4" /> {t.lifecycle.autoDeactivate}
           </button>
-        )}
-      </div>
-
+        ) : undefined
+      }
+      items={[
+        { key: "onboarding", label: t.lifecycle.onboardingTab, icon: FiUserCheck, badge: onboardingCases.length },
+        { key: "offboarding", label: t.lifecycle.offboardingTab, icon: FiUserMinus, badge: offboardingCases.length },
+      ]}
+      activeKey={tab}
+      onChange={setTab}
+    >
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
-
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        <button onClick={() => setTab("onboarding")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "onboarding" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.lifecycle.onboardingTab}
-        </button>
-        <button onClick={() => setTab("offboarding")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "offboarding" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
-          {t.lifecycle.offboardingTab}
-        </button>
-      </div>
 
       {tab === "onboarding" && (
         <div className="space-y-4">
@@ -217,6 +210,6 @@ export default function LifecyclePage() {
           </div>
         </div>
       )}
-    </div>
+    </SubSidebarLayout>
   );
 }

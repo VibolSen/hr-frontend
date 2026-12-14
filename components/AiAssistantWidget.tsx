@@ -34,7 +34,7 @@ export function AiAssistantWidget() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", text: "Unable to reach AI Assistant right now." },
+        { role: "assistant", text: t.ai.error },
       ]);
     } finally {
       setSending(false);

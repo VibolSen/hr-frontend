@@ -77,7 +77,12 @@ export default function EmployeesPage() {
   };
 
   useEffect(() => {
-    loadData().catch(() => {});
+    const timer = setTimeout(() => {
+      loadData().catch((err) => {
+        setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+      });
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
@@ -155,17 +160,25 @@ export default function EmployeesPage() {
   };
 
   const handleExport = async () => {
-    const token = getAuthToken();
-    const res = await fetch(`${API_BASE_URL}/v1/employees/export`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "employees_export.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    setError(null);
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`${API_BASE_URL}/v1/employees/export`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        throw new Error(`Export failed (${res.status})`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "employees_export.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.app.errorGeneric);
+    }
   };
 
   return (

@@ -124,7 +124,10 @@ export default function OrganizationPage() {
   };
 
   useEffect(() => {
-    loadAll().catch(() => {});
+    const timer = setTimeout(() => {
+      loadAll().catch(() => {});
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const createDepartment = async (e: React.FormEvent) => {

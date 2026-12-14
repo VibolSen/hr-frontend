@@ -64,11 +64,12 @@ export default function LeavePage() {
   const [holidayForm, setHolidayForm] = useState({ name_en: "", name_km: "", holiday_date: "" });
 
   const loadAll = async () => {
+    const now = new Date();
     const [lt, lr, hol, cal] = await Promise.all([
       apiRequest<{ data: LeaveTypeRow[] }>("/v1/leave/types"),
       apiRequest<{ data: LeaveRequestRow[] }>("/v1/leave/requests"),
       apiRequest<{ data: HolidayRow[] }>("/v1/leave/holidays"),
-      apiRequest<CalendarPayload>("/v1/leave/calendar?month=12&year=2026"),
+      apiRequest<CalendarPayload>(`/v1/leave/calendar?month=${now.getMonth() + 1}&year=${now.getFullYear()}`),
     ]);
     setTypes(lt.data);
     setRequests(lr.data);
@@ -80,7 +81,12 @@ export default function LeavePage() {
   };
 
   useEffect(() => {
-    loadAll().catch(() => {});
+    const timer = setTimeout(() => {
+      loadAll().catch((err) => {
+        setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+      });
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -116,7 +122,7 @@ export default function LeavePage() {
   const runAccrual = async () => {
     const res = await apiRequest<{ message: string }>("/v1/leave/accrual/run", {
       method: "POST",
-      body: JSON.stringify({ year: 2026 }),
+      body: JSON.stringify({ year: new Date().getFullYear() }),
     });
     setNotice(res.message);
     await loadAll();

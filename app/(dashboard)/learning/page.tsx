@@ -18,14 +18,24 @@ export default function LearningPage() {
   const [tab, setTab] = useState<"catalog" | "skills" | "budgets">("catalog");
   const [data, setData] = useState<LearningOverview | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const res = await apiRequest<LearningOverview>("/v1/learning/overview");
-    setData(res);
+    try {
+      const res = await apiRequest<LearningOverview>("/v1/learning/overview");
+      setData(res);
+      setLoadError(null);
+    } catch {
+      setLoadError(t.app.errorGeneric);
+    }
   };
 
   useEffect(() => {
-    load().catch(() => {});
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const enroll = async (courseId: number) => {
@@ -42,6 +52,7 @@ export default function LearningPage() {
     await load();
   };
 
+  if (loadError) return <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{loadError}</div>;
   if (!data) return <p className="text-sm text-slate-500">{t.app.loading}</p>;
 
   return (

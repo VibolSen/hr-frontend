@@ -38,17 +38,26 @@ export default function RecruitmentPage() {
   const [reqTitle, setReqTitle] = useState("");
   const [candForm, setCandForm] = useState({ full_name: "", email: "", source: "linkedin", job_posting_id: "" });
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const res = await apiRequest<Overview>("/v1/recruitment/overview");
-    setData(res);
-    if (res.postings.length > 0 && !candForm.job_posting_id) {
-      setCandForm((p) => ({ ...p, job_posting_id: String(res.postings[0].id) }));
+    try {
+      const res = await apiRequest<Overview>("/v1/recruitment/overview");
+      setData(res);
+      setLoadError(null);
+      if (res.postings.length > 0 && !candForm.job_posting_id) {
+        setCandForm((p) => ({ ...p, job_posting_id: String(res.postings[0].id) }));
+      }
+    } catch {
+      setLoadError(t.app.errorGeneric);
     }
   };
 
   useEffect(() => {
-    load().catch(() => {});
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -93,6 +102,7 @@ export default function RecruitmentPage() {
     await load();
   };
 
+  if (loadError) return <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{loadError}</div>;
   if (!data) return <p className="text-sm text-slate-500">{t.app.loading}</p>;
 
   return (

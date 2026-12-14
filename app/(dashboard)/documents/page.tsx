@@ -61,7 +61,10 @@ export default function DocumentsPage() {
   };
 
   useEffect(() => {
-    loadAll().catch(() => {});
+    const timer = setTimeout(() => {
+      loadAll().catch(() => {});
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const uploadDoc = async (e: React.FormEvent) => {

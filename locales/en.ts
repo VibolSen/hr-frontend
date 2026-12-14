@@ -20,6 +20,7 @@ export const en = {
     exportCsv: "Export CSV",
     importCsv: "Bulk Import",
     noData: "No records found.",
+    errorGeneric: "Something went wrong. Please try again.",
     lightMode: "Light",
     darkMode: "Dark",
     language: "Language",
@@ -340,6 +341,7 @@ export const en = {
     title: "HRM AI Assistant",
     placeholder: "Ask about leave balance or company policies...",
     send: "Send",
+    error: "Unable to reach AI Assistant right now.",
   },
 } as const;
 

@@ -84,11 +84,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     { href: "/documents", label: t.nav.documents, icon: FiFileText, show: true },
     { href: "/manager", label: t.nav.manager, icon: FiBriefcase, show: hasPermission("leave.approve") },
     { href: "/payroll", label: t.nav.payroll, icon: FiDollarSign, show: true },
-    { href: "/recruitment", label: t.nav.recruitment, icon: FiUserPlus, show: true },
+    { href: "/recruitment", label: t.nav.recruitment, icon: FiUserPlus, show: hasPermission("employees.manage") },
     { href: "/performance", label: t.nav.performance, icon: FiTarget, show: true },
     { href: "/learning", label: t.nav.learning, icon: FiBookOpen, show: true },
     { href: "/engagement", label: t.nav.engagement, icon: FiHeart, show: true },
-    { href: "/analytics", label: t.nav.analytics, icon: FiBarChart2, show: true },
+    { href: "/analytics", label: t.nav.analytics, icon: FiBarChart2, show: hasPermission("audit.view") },
     { href: "/compliance", label: t.nav.compliance, icon: FiCheckSquare, show: true },
     { href: "/integrations", label: t.nav.integrations, icon: FiCpu, show: hasPermission("rbac.view") },
     {

@@ -23,14 +23,24 @@ export default function ManagerPage() {
   const [data, setData] = useState<ManagerOverview | null>(null);
   const [form, setForm] = useState({ employee_id: "", change_type: "promotion", job_title: "", grade: "", effective_date: "2027-01-01", justification: "" });
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const res = await apiRequest<ManagerOverview>("/v1/manager/overview");
-    setData(res);
+    try {
+      const res = await apiRequest<ManagerOverview>("/v1/manager/overview");
+      setData(res);
+      setLoadError(null);
+    } catch {
+      setLoadError(t.app.errorGeneric);
+    }
   };
 
   useEffect(() => {
-    load().catch(() => {});
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const submitChange = async (e: React.FormEvent) => {
@@ -55,6 +65,7 @@ export default function ManagerPage() {
     await load();
   };
 
+  if (loadError) return <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{loadError}</div>;
   if (!data) return <p className="text-sm text-slate-500">{t.app.loading}</p>;
 
   const totalInbox =

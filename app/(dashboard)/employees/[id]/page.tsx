@@ -43,14 +43,24 @@ export default function EmployeeDetailPage() {
   const [docTitle, setDocTitle] = useState("");
   const [docType, setDocType] = useState("contract");
   const [docFile, setDocFile] = useState<File | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const res = await apiRequest<{ data: EmployeeDetail }>(`/v1/employees/${params.id}`);
-    setEmp(res.data);
+    try {
+      const res = await apiRequest<{ data: EmployeeDetail }>(`/v1/employees/${params.id}`);
+      setEmp(res.data);
+      setLoadError(null);
+    } catch {
+      setLoadError(t.app.errorGeneric);
+    }
   };
 
   useEffect(() => {
-    if (params.id) load().catch(() => {});
+    if (!params.id) return;
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id]);
 
@@ -90,6 +100,7 @@ export default function EmployeeDetailPage() {
     await load();
   };
 
+  if (loadError) return <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{loadError}</div>;
   if (!emp) {
     return <p className="text-sm text-slate-500">{t.app.loading}</p>;
   }

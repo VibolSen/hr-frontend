@@ -74,8 +74,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [setLocale]);
 
   useEffect(() => {
-    refreshUser();
-  }, [refreshUser]);
+    let active = true;
+    const token = getAuthToken();
+    if (!token) {
+      queueMicrotask(() => {
+        if (active) {
+          setUser(null);
+          setLoading(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    apiRequest<{ user: AuthUser }>("/v1/auth/me")
+      .then((res) => {
+        if (!active) return;
+        setUser(res.user);
+        if (res.user.locale === "en" || res.user.locale === "km") {
+          setLocale(res.user.locale, false);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthToken(null);
+        setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [setLocale]);
 
   const setAuthenticatedUser = useCallback(
     (nextUser: AuthUser, token: string) => {

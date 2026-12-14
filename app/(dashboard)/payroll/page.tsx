@@ -67,30 +67,44 @@ export default function PayrollPage() {
   const [benefits, setBenefits] = useState<BenefitRow[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRow[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const [expForm, setExpForm] = useState({ category: "travel", expense_date: "2026-12-14", amount: "", merchant: "", description: "" });
+  const now = new Date();
+  const todayStr = now.toISOString().slice(0, 10);
+  const [expForm, setExpForm] = useState({ category: "travel", expense_date: todayStr, amount: "", merchant: "", description: "" });
 
   const loadAll = async () => {
-    const [r, ps, ben, exp] = await Promise.all([
-      apiRequest<{ data: PayrollRunRow[] }>("/v1/payroll/runs"),
-      apiRequest<{ data: PayslipRow[] }>("/v1/payroll/payslips"),
-      apiRequest<{ data: BenefitRow[] }>("/v1/payroll/benefits"),
-      apiRequest<{ data: ExpenseRow[] }>("/v1/payroll/expenses"),
-    ]);
-    setRuns(r.data);
-    setPayslips(ps.data);
-    setBenefits(ben.data);
-    setExpenses(exp.data);
+    try {
+      const [r, ps, ben, exp] = await Promise.all([
+        canManagePayroll
+          ? apiRequest<{ data: PayrollRunRow[] }>("/v1/payroll/runs")
+          : Promise.resolve({ data: [] }),
+        apiRequest<{ data: PayslipRow[] }>("/v1/payroll/payslips"),
+        apiRequest<{ data: BenefitRow[] }>("/v1/payroll/benefits"),
+        apiRequest<{ data: ExpenseRow[] }>("/v1/payroll/expenses"),
+      ]);
+      setRuns(r.data);
+      setPayslips(ps.data);
+      setBenefits(ben.data);
+      setExpenses(exp.data);
+    } catch {
+      setError(t.app.errorGeneric);
+    }
   };
 
   useEffect(() => {
-    loadAll().catch(() => {});
-  }, []);
+    const timer = setTimeout(() => {
+      void loadAll();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canManagePayroll]);
 
   const processPayroll = async () => {
+    const current = new Date();
     const res = await apiRequest<{ message: string }>("/v1/payroll/runs/process", {
       method: "POST",
-      body: JSON.stringify({ year: 2026, month: 12 }),
+      body: JSON.stringify({ year: current.getFullYear(), month: current.getMonth() + 1 }),
     });
     setNotice(res.message);
     await loadAll();
@@ -136,6 +150,7 @@ export default function PayrollPage() {
       </div>
 
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
+      {error && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
         <button onClick={() => setTab("runs")} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === "runs" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>

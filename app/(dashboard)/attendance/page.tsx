@@ -62,56 +62,68 @@ export default function AttendancePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [otForm, setOtForm] = useState({ work_date: "2026-12-14", hours: "2", reason: "" });
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const [otForm, setOtForm] = useState({ work_date: todayStr, hours: "2", reason: "" });
   const [tsForm, setTsForm] = useState({
-    week_start: "2026-12-14",
-    entry_date: "2026-12-14",
+    week_start: todayStr,
+    entry_date: todayStr,
     project_code: "HRM-CORE",
     task_description: "",
     hours: "8",
   });
 
   const loadAll = async () => {
-    const [l, ex, sh, ot, ts] = await Promise.all([
-      apiRequest<{ data: AttendanceRow[] }>("/v1/attendance/logs"),
-      apiRequest<{ data: AttendanceRow[] }>("/v1/attendance/exceptions"),
-      apiRequest<{ shifts: ShiftRow[] }>("/v1/attendance/shifts"),
-      apiRequest<{ data: OvertimeRow[] }>("/v1/attendance/overtime"),
-      apiRequest<{ data: TimesheetRow[] }>("/v1/attendance/timesheets"),
-    ]);
-    setLogs(l.data);
-    setExceptions(ex.data);
-    setShifts(sh.shifts);
-    setOvertimes(ot.data);
-    setTimesheets(ts.data);
+    try {
+      const [l, ex, sh, ot, ts] = await Promise.all([
+        apiRequest<{ data: AttendanceRow[] }>("/v1/attendance/logs"),
+        apiRequest<{ data: AttendanceRow[] }>("/v1/attendance/exceptions"),
+        apiRequest<{ shifts: ShiftRow[] }>("/v1/attendance/shifts"),
+        apiRequest<{ data: OvertimeRow[] }>("/v1/attendance/overtime"),
+        apiRequest<{ data: TimesheetRow[] }>("/v1/attendance/timesheets"),
+      ]);
+      setLogs(l.data);
+      setExceptions(ex.data);
+      setShifts(sh.shifts);
+      setOvertimes(ot.data);
+      setTimesheets(ts.data);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   useEffect(() => {
-    loadAll().catch(() => {});
+    const timer = setTimeout(() => {
+      void loadAll();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleClockIn = async () => {
     setError(null);
-    const sendClockIn = async (lat: number, lng: number) => {
+    const sendClockIn = async (lat?: number, lng?: number) => {
       try {
         const res = await apiRequest<{ message: string; data: AttendanceRow }>("/v1/attendance/clock-in", {
           method: "POST",
-          body: JSON.stringify({ source: "web", latitude: lat, longitude: lng }),
+          body: JSON.stringify({
+            source: "web",
+            ...(lat !== undefined && lng !== undefined ? { latitude: lat, longitude: lng } : {}),
+          }),
         });
         setNotice(`${res.message} (${res.data.geo_verified ? t.attendance.geoVerified : t.attendance.geoUnverified})`);
         await loadAll();
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : "Clock-in failed");
+        setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
       }
     };
 
     if (typeof navigator !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => sendClockIn(pos.coords.latitude, pos.coords.longitude),
-        () => sendClockIn(11.5564, 104.9282)
+        (pos) => void sendClockIn(pos.coords.latitude, pos.coords.longitude),
+        () => void sendClockIn(undefined, undefined)
       );
     } else {
-      await sendClockIn(11.5564, 104.9282);
+      await sendClockIn(undefined, undefined);
     }
   };
 

@@ -71,7 +71,10 @@ export default function RolesPage() {
   };
 
   useEffect(() => {
-    loadAll().catch(() => {});
+    const timer = setTimeout(() => {
+      loadAll().catch(() => {});
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

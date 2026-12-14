@@ -20,6 +20,7 @@ export const km = {
     exportCsv: "នាំចេញ CSV",
     importCsv: "នាំចូលបុគ្គលិក",
     noData: "មិនមានទិន្នន័យទេ។",
+    errorGeneric: "មានបញ្ហាកើតឡើង។ សូមព្យាយាមម្តងទៀត។",
     lightMode: "ភ្លឺ",
     darkMode: "ងងឹត",
     language: "ភាសា",
@@ -340,5 +341,6 @@ export const km = {
     title: "ជំនួយការ AI ប្រព័ន្ធ HRM",
     placeholder: "សួរអំពីសមតុល្យច្បាប់ឈប់សម្រាក ឬគោលការណ៍ក្រុមហ៊ុន...",
     send: "ផ្ញើ",
+    error: "មិនអាចភ្ជាប់ទៅជំនួយការ AI បានទេនៅពេលនេះ។",
   },
 } as const;

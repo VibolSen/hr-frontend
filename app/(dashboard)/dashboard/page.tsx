@@ -61,18 +61,28 @@ export default function DashboardPage() {
   const [policies, setPolicies] = useState<PolicyRow[]>([]);
   const [profileForm, setProfileForm] = useState({ phone: "", address: "", reason: "" });
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const [d, p] = await Promise.all([
-      apiRequest<DashboardPayload>("/v1/ess/dashboard"),
-      apiRequest<{ data: PolicyRow[] }>("/v1/ess/policies"),
-    ]);
-    setData(d);
-    setPolicies(p.data);
+    try {
+      const [d, p] = await Promise.all([
+        apiRequest<DashboardPayload>("/v1/ess/dashboard"),
+        apiRequest<{ data: PolicyRow[] }>("/v1/ess/policies"),
+      ]);
+      setData(d);
+      setPolicies(p.data);
+      setLoadError(null);
+    } catch {
+      setLoadError(t.app.errorGeneric);
+    }
   };
 
   useEffect(() => {
-    load().catch(() => {});
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const acknowledge = async (id: number) => {
@@ -96,6 +106,7 @@ export default function DashboardPage() {
     setProfileForm({ phone: "", address: "", reason: "" });
   };
 
+  if (loadError) return <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{loadError}</div>;
   if (!data) {
     return <p className="text-sm text-slate-500">{t.app.loading}</p>;
   }

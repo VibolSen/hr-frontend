@@ -43,7 +43,9 @@ export default function LifecyclePage() {
   const loadAll = async () => {
     const [onb, off, emps] = await Promise.all([
       apiRequest<{ data: OnboardingCaseRow[] }>("/v1/lifecycle/onboarding/cases"),
-      apiRequest<{ data: OffboardingCaseRow[] }>("/v1/lifecycle/offboarding/cases"),
+      canManage
+        ? apiRequest<{ data: OffboardingCaseRow[] }>("/v1/lifecycle/offboarding/cases")
+        : Promise.resolve({ data: [] }),
       hasPermission("employees.view")
         ? apiRequest<{ data: { id: number; full_name: string; employee_code: string }[] }>("/v1/employees")
         : Promise.resolve({ data: [] }),
@@ -54,9 +56,12 @@ export default function LifecyclePage() {
   };
 
   useEffect(() => {
-    loadAll().catch(() => {});
+    const timer = setTimeout(() => {
+      loadAll().catch(() => {});
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [canManage]);
 
   const startOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();

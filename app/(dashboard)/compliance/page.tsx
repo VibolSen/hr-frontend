@@ -31,18 +31,28 @@ export default function CompliancePage() {
   const [data, setData] = useState<ComplianceData | null>(null);
   const [workflows, setWorkflows] = useState<WorkflowRow[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const [c, w] = await Promise.all([
-      apiRequest<ComplianceData>("/v1/compliance/overview"),
-      apiRequest<{ data: WorkflowRow[] }>("/v1/workflows"),
-    ]);
-    setData(c);
-    setWorkflows(w.data);
+    try {
+      const [c, w] = await Promise.all([
+        apiRequest<ComplianceData>("/v1/compliance/overview"),
+        apiRequest<{ data: WorkflowRow[] }>("/v1/workflows"),
+      ]);
+      setData(c);
+      setWorkflows(w.data);
+      setLoadError(null);
+    } catch {
+      setLoadError(t.app.errorGeneric);
+    }
   };
 
   useEffect(() => {
-    load().catch(() => {});
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleConsent = async (purpose: string, granted: boolean) => {
@@ -54,6 +64,7 @@ export default function CompliancePage() {
     await load();
   };
 
+  if (loadError) return <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{loadError}</div>;
   if (!data) return <p className="text-sm text-slate-500">{t.app.loading}</p>;
 
   const purposes = ["personal_data", "payroll_processing", "analytics", "marketing"] as const;

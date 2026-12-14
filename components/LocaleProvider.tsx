@@ -48,13 +48,11 @@ function persistLocaleClient(next: Locale) {
 }
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
+  const [locale, setLocaleState] = useState<Locale>(readInitialLocale);
 
   useEffect(() => {
-    const initial = readInitialLocale();
-    setLocaleState(initial);
-    persistLocaleClient(initial);
-  }, []);
+    persistLocaleClient(locale);
+  }, [locale]);
 
   const setLocale = useCallback((next: Locale, syncBackend = true) => {
     setLocaleState(next);

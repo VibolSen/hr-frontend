@@ -47,11 +47,17 @@ export default function HelpdeskPage() {
   };
 
   useEffect(() => {
-    loadTickets().catch(() => {});
+    const timer = setTimeout(() => {
+      loadTickets().catch(() => {});
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    loadKb(kbSearch).catch(() => {});
+    const timer = setTimeout(() => {
+      loadKb(kbSearch).catch(() => {});
+    }, 0);
+    return () => clearTimeout(timer);
   }, [kbSearch]);
 
   const submitTicket = async (e: React.FormEvent) => {

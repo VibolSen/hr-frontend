@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   FiCamera,
   FiCheckCircle,
@@ -34,20 +34,24 @@ interface SessionRow {
 }
 
 function SettingsContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const initialParam = searchParams.get("tab");
-  const defaultTab: SettingsTab =
-    initialParam === "preferences" ||
-    initialParam === "security" ||
-    initialParam === "sessions"
-      ? initialParam
+  const tabParam = searchParams.get("tab");
+  const tab: SettingsTab =
+    tabParam === "preferences" ||
+    tabParam === "security" ||
+    tabParam === "sessions"
+      ? tabParam
       : "profile";
+
+  const setTab = (next: SettingsTab) => {
+    router.replace(`/settings?tab=${next}`, { scroll: false });
+  };
 
   const { user, refreshUser, setUserProfile } = useAuth();
   const { locale, setLocale, t } = useLocale();
   const { theme, toggleTheme } = useTheme();
 
-  const [tab, setTab] = useState<SettingsTab>(defaultTab);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

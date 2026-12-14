@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
+  FiAward,
+  FiBookOpen,
   FiBriefcase,
   FiCalendar,
   FiClipboard,
@@ -12,6 +14,7 @@ import {
   FiDollarSign,
   FiFileText,
   FiGlobe,
+  FiHeart,
   FiHelpCircle,
   FiHome,
   FiLock,
@@ -20,7 +23,9 @@ import {
   FiMoon,
   FiShield,
   FiSun,
+  FiTarget,
   FiUserCheck,
+  FiUserPlus,
   FiUsers,
   FiX,
 } from "react-icons/fi";
@@ -76,6 +81,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     { href: "/documents", label: t.nav.documents, icon: FiFileText, show: true },
     { href: "/manager", label: t.nav.manager, icon: FiBriefcase, show: hasPermission("leave.approve") },
     { href: "/payroll", label: t.nav.payroll, icon: FiDollarSign, show: true },
+    { href: "/recruitment", label: t.nav.recruitment, icon: FiUserPlus, show: true },
+    { href: "/performance", label: t.nav.performance, icon: FiTarget, show: true },
+    { href: "/learning", label: t.nav.learning, icon: FiBookOpen, show: true },
+    { href: "/engagement", label: t.nav.engagement, icon: FiHeart, show: true },
     {
       href: "/helpdesk",
       label: t.nav.helpdesk,

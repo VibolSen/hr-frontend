@@ -12,6 +12,16 @@ import {
 import { apiRequest, getAuthToken, setAuthToken } from "@/lib/api";
 import { useLocale, type Locale } from "@/components/LocaleProvider";
 
+export interface ProfileContact {
+  id: number;
+  name: string;
+  relationship: string;
+  phone: string;
+  email?: string | null;
+  address?: string | null;
+  is_primary: boolean;
+}
+
 export interface AuthUser {
   id: number;
   name: string;
@@ -22,16 +32,25 @@ export interface AuthUser {
   status: string;
   mfa_enabled: boolean;
   avatar_path?: string | null;
+  avatar_url?: string | null;
   roles: { id: number; name: string; slug: string }[];
   permissions: string[];
   employee?: {
     id: number;
     employee_code: string;
+    first_name?: string;
+    last_name?: string;
     full_name: string;
     khmer_name?: string | null;
+    phone?: string | null;
+    address?: string | null;
+    date_of_birth?: string | null;
+    gender?: string | null;
+    nationality?: string | null;
     job_title: string;
     department?: { id: number; name: string; code: string } | null;
     location?: { id: number; name: string; code: string } | null;
+    contacts?: ProfileContact[];
   } | null;
 }
 
@@ -39,6 +58,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   refreshUser: () => Promise<void>;
+  setUserProfile: (user: AuthUser) => void;
   setAuthenticatedUser: (user: AuthUser, token: string) => void;
   logout: () => Promise<void>;
   hasPermission: (perm: string) => boolean;
@@ -110,6 +130,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [setLocale]);
 
+  const setUserProfile = useCallback(
+    (nextUser: AuthUser) => {
+      setUser(nextUser);
+      if (nextUser.locale === "en" || nextUser.locale === "km") {
+        setLocale(nextUser.locale, false);
+      }
+    },
+    [setLocale]
+  );
+
   const setAuthenticatedUser = useCallback(
     (nextUser: AuthUser, token: string) => {
       setAuthToken(token);
@@ -146,11 +176,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       refreshUser,
+      setUserProfile,
       setAuthenticatedUser,
       logout,
       hasPermission,
     }),
-    [user, loading, refreshUser, setAuthenticatedUser, logout, hasPermission]
+    [user, loading, refreshUser, setUserProfile, setAuthenticatedUser, logout, hasPermission]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

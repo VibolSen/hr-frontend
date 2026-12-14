@@ -28,6 +28,7 @@ import {
   FiLogOut,
   FiMenu,
   FiMoon,
+  FiSettings,
   FiShield,
   FiSun,
   FiTarget,
@@ -162,6 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         { href: "/integrations", label: t.nav.integrations, icon: FiCpu, show: hasPermission("rbac.view") },
         { href: "/audit-logs", label: t.nav.auditLogs, icon: FiClipboard, show: hasPermission("audit.view") },
         { href: "/roles", label: t.nav.roles, icon: FiShield, show: hasPermission("rbac.view") },
+        { href: "/settings", label: t.nav.settings, icon: FiSettings, show: true },
         { href: "/security", label: t.nav.security, icon: FiLock, show: true },
       ],
     },
@@ -311,8 +313,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               sidebarCollapsed ? "lg:justify-center lg:px-0 lg:border-transparent lg:bg-transparent dark:lg:bg-transparent" : ""
             }`}
           >
-            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs">
-              {initials}
+            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+              {user.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={user.avatar_url} alt={user.name} className="h-full w-full object-cover" />
+              ) : (
+                initials
+              )}
             </div>
             <div className={`min-w-0 flex-1 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
               <p className="text-xs font-semibold truncate">{user.name}</p>
@@ -472,8 +479,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label={t.nav.myProfile}
                 className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
               >
-                <div className="h-7 w-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-                  {initials}
+                <div className="h-7 w-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0 overflow-hidden">
+                  {user.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={user.avatar_url} alt={user.name} className="h-full w-full object-cover" />
+                  ) : (
+                    initials
+                  )}
                 </div>
                 <div className="hidden md:block text-left leading-tight">
                   <p className="text-xs font-semibold max-w-[120px] truncate">{user.name}</p>
@@ -496,7 +508,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     )}
                   </div>
                   <Link
-                    href={user.employee ? `/employees/${user.employee.id}` : "/dashboard"}
+                    href="/settings?tab=profile"
                     onClick={() => setProfileOpen(false)}
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   >
@@ -504,7 +516,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <span>{t.nav.myProfile}</span>
                   </Link>
                   <Link
-                    href="/security"
+                    href="/settings?tab=preferences"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    <FiSettings className="w-4 h-4 text-slate-400" />
+                    <span>{t.nav.settings}</span>
+                  </Link>
+                  <Link
+                    href="/settings?tab=security"
                     onClick={() => setProfileOpen(false)}
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   >

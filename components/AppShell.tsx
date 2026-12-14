@@ -12,6 +12,7 @@ import {
   FiBriefcase,
   FiCalendar,
   FiCheckSquare,
+  FiChevronDown,
   FiClipboard,
   FiClock,
   FiCpu,
@@ -28,6 +29,7 @@ import {
   FiShield,
   FiSun,
   FiTarget,
+  FiUser,
   FiUserCheck,
   FiUserPlus,
   FiUsers,
@@ -57,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -388,6 +391,72 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <FiMoon className="w-4 h-4 text-slate-600" />
               )}
             </button>
+
+            {/* Header Profile Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen((v) => !v);
+                  setNotifOpen(false);
+                }}
+                aria-label={t.nav.myProfile}
+                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+              >
+                <div className="h-7 w-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                  {initials}
+                </div>
+                <div className="hidden md:block text-left leading-tight">
+                  <p className="text-xs font-semibold max-w-[120px] truncate">{user.name}</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 max-w-[120px] truncate">
+                    {user.roles[0]?.name ?? user.email}
+                  </p>
+                </div>
+                <FiChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+              </button>
+
+              {profileOpen && (
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-2 z-50">
+                  <div className="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 mb-1">
+                    <p className="text-xs font-bold truncate">{user.name}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{user.email}</p>
+                    {user.employee && (
+                      <p className="text-[10px] font-mono text-blue-600 dark:text-blue-400 mt-0.5">
+                        {user.employee.employee_code} · {user.employee.job_title}
+                      </p>
+                    )}
+                  </div>
+                  <Link
+                    href={user.employee ? `/employees/${user.employee.id}` : "/dashboard"}
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    <FiUser className="w-4 h-4 text-slate-400" />
+                    <span>{t.nav.myProfile}</span>
+                  </Link>
+                  <Link
+                    href="/security"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    <FiLock className="w-4 h-4 text-slate-400" />
+                    <span>{t.nav.security}</span>
+                  </Link>
+                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      void handleLogout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                  >
+                    <FiLogOut className="w-4 h-4" />
+                    <span>{t.nav.logout}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

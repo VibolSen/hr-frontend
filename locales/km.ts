@@ -35,6 +35,7 @@ export const km = {
     groupAdmin: "ការវិភាគ និងការគ្រប់គ្រង",
     notifications: "ការជូនដំណឹង",
     noNotifications: "មិនមានការជូនដំណឹងថ្មីទេ!",
+    myProfile: "ប្រវត្តិរូបរបស់ខ្ញុំ",
     dashboard: "ផ្ទាំងគ្រប់គ្រង ESS",
     organization: "រចនាសម្ព័ន្ធអង្គភាព",
     employees: "បុគ្គលិក",

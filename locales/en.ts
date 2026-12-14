@@ -35,6 +35,7 @@ export const en = {
     groupAdmin: "Intelligence & Admin",
     notifications: "Notifications",
     noNotifications: "All caught up!",
+    myProfile: "My Profile",
     dashboard: "ESS Dashboard",
     organization: "Organization",
     employees: "Employees",

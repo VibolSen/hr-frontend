@@ -28,6 +28,13 @@ export const en = {
     khmer: "ខ្មែរ (Khmer)",
   },
   nav: {
+    groupWorkspace: "Workspace",
+    groupPeople: "People & Core HR",
+    groupTimePay: "Time & Payroll",
+    groupTalent: "Talent & Growth",
+    groupAdmin: "Intelligence & Admin",
+    notifications: "Notifications",
+    noNotifications: "All caught up!",
     dashboard: "ESS Dashboard",
     organization: "Organization",
     employees: "Employees",
@@ -74,6 +81,8 @@ export const en = {
     recoveryCodes: "Save these recovery codes in a safe place:",
   },
   dashboard: {
+    welcome: "Welcome back",
+    quickActions: "Quick Actions",
     title: "Employee Self-Service Dashboard",
     subtitle: "Your leave balances, announcements, upcoming holidays, and quick actions.",
     totalEmployees: "Active Employees",

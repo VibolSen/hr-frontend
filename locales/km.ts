@@ -28,6 +28,13 @@ export const km = {
     khmer: "ខ្មែរ",
   },
   nav: {
+    groupWorkspace: "កន្លែងការងារ",
+    groupPeople: "បុគ្គលិក និង Core HR",
+    groupTimePay: "ពេលវេលា និងប្រាក់បៀវត្ស",
+    groupTalent: "ធនធានមនុស្ស និងការអភិវឌ្ឍ",
+    groupAdmin: "ការវិភាគ និងការគ្រប់គ្រង",
+    notifications: "ការជូនដំណឹង",
+    noNotifications: "មិនមានការជូនដំណឹងថ្មីទេ!",
     dashboard: "ផ្ទាំងគ្រប់គ្រង ESS",
     organization: "រចនាសម្ព័ន្ធអង្គភាព",
     employees: "បុគ្គលិក",
@@ -74,6 +81,8 @@ export const km = {
     recoveryCodes: "សូមរក្សាទុកលេខកូដសង្គ្រោះទាំងនេះនៅកន្លែងមានសុវត្ថិភាព៖",
   },
   dashboard: {
+    welcome: "សូមស្វាគមន៍ត្រឡប់មកវិញ",
+    quickActions: "សកម្មភាពរហ័ស",
     title: "ផ្ទាំងសេវាកម្មផ្ទាល់ខ្លួនរបស់បុគ្គលិក (ESS)",
     subtitle: "ចំនួនថ្ងៃឈប់សម្រាកដែលនៅសល់ សេចក្តីជូនដំណឹង ថ្ងៃឈប់សម្រាកសាធារណៈ និងសកម្មភាពរហ័ស។",
     totalEmployees: "បុគ្គលិកសកម្ម",

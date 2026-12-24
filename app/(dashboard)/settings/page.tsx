@@ -3,9 +3,11 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  FiBell,
   FiCamera,
   FiCheckCircle,
   FiGlobe,
+  FiHome,
   FiKey,
   FiMonitor,
   FiMoon,
@@ -23,8 +25,9 @@ import { useLocale } from "@/components/LocaleProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 import { DependentsPanel } from "@/components/DependentsPanel";
+import { CompanyBrandingPanel, NotificationSettingsPanel } from "@/components/SettingsEnterprisePanels";
 
-type SettingsTab = "profile" | "preferences" | "security" | "sessions";
+type SettingsTab = "profile" | "preferences" | "notifications" | "company" | "security" | "sessions";
 
 interface SessionRow {
   id: number;
@@ -40,6 +43,8 @@ function SettingsContent() {
   const tabParam = searchParams.get("tab");
   const tab: SettingsTab =
     tabParam === "preferences" ||
+    tabParam === "notifications" ||
+    tabParam === "company" ||
     tabParam === "security" ||
     tabParam === "sessions"
       ? tabParam
@@ -49,7 +54,8 @@ function SettingsContent() {
     router.replace(`/settings?tab=${next}`, { scroll: false });
   };
 
-  const { user, refreshUser, setUserProfile } = useAuth();
+  const { user, refreshUser, setUserProfile, hasPermission } = useAuth();
+  const canManageCompany = hasPermission("rbac.manage");
   const { locale, setLocale, t } = useLocale();
   const { theme, toggleTheme } = useTheme();
 
@@ -336,6 +342,8 @@ function SettingsContent() {
       items={[
         { key: "profile", label: t.settings.profileTab, icon: FiUser },
         { key: "preferences", label: t.settings.preferencesTab, icon: FiSliders },
+        { key: "notifications", label: t.phase8.notificationsTab, icon: FiBell },
+        { key: "company", label: t.phase8.companyTab, icon: FiHome, hidden: !canManageCompany },
         { key: "security", label: t.settings.securityTab, icon: FiShield },
         { key: "sessions", label: t.settings.sessionsTab, icon: FiMonitor, badge: sessions.length },
       ]}
@@ -729,6 +737,12 @@ function SettingsContent() {
           </form>
         </div>
       )}
+
+      {/* TAB: NOTIFICATIONS */}
+      {tab === "notifications" && <NotificationSettingsPanel />}
+
+      {/* TAB: COMPANY & BRANDING */}
+      {tab === "company" && canManageCompany && <CompanyBrandingPanel />}
 
       {/* TAB 3: PASSWORD & MFA */}
       {tab === "security" && (

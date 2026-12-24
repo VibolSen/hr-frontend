@@ -9,6 +9,7 @@ import {
   FiBarChart2,
   FiBell,
   FiBookOpen,
+  FiBox,
   FiBriefcase,
   FiCalendar,
   FiCheckSquare,
@@ -28,6 +29,7 @@ import {
   FiLogOut,
   FiMenu,
   FiMoon,
+  FiSearch,
   FiSettings,
   FiShield,
   FiSun,
@@ -40,6 +42,7 @@ import {
 } from "react-icons/fi";
 import { RiOrganizationChart } from "react-icons/ri";
 import { AiAssistantWidget } from "@/components/AiAssistantWidget";
+import { CommandPalette } from "@/components/CommandPalette";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { useTheme } from "@/components/ThemeProvider";
@@ -67,7 +70,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const toggleSidebarCollapsed = () => {
@@ -135,6 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         { href: "/organization", label: t.nav.organization, icon: RiOrganizationChart, show: true },
         { href: "/employees", label: t.nav.employees, icon: FiUsers, show: hasPermission("employees.view") },
         { href: "/lifecycle", label: t.nav.lifecycle, icon: FiUserCheck, show: true },
+        { href: "/assets", label: t.nav.assets, icon: FiBox, show: true },
         { href: "/documents", label: t.nav.documents, icon: FiFileText, show: true },
       ],
     },
@@ -340,6 +356,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2.5 ml-auto">
+            {/* Global Quick Search (Ctrl+K) */}
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs text-slate-500 dark:text-slate-400 transition-colors"
+              title="Ctrl+K"
+            >
+              <FiSearch className="w-3.5 h-3.5" />
+              <span>{t.phase8.quickSearchShortcut}</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[10px]">
+                Ctrl+K
+              </kbd>
+            </button>
+
             {/* Notification Bell Popover */}
             <div className="relative">
               <button
@@ -520,6 +550,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </motion.div>
         </main>
         <AiAssistantWidget />
+        <CommandPalette
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          navItems={allItems.map((i) => ({ href: i.href, label: i.label }))}
+        />
       </div>
     </div>
   );

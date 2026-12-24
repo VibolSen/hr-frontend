@@ -495,6 +495,24 @@ export const en = {
     welcomeKit: "Welcome Kit",
     expectedStart: "Expected Start",
   },
+  phase7: {
+    printPdf: "Print / PDF",
+    exportGdt: "GDT Tax CSV",
+    exportNssf: "NSSF CSV",
+    exportBank: "Bank CSV",
+    globalConfigTab: "Global Config",
+    ytdCertTab: "YTD Tax Cert",
+    countryProfiles: "Country Payroll Profiles",
+    payrollGroups: "Payroll Groups",
+    addGroup: "Add Payroll Group",
+    ytdTitle: "Annual YTD Tax & Earnings Certificate",
+    talentPoolTab: "Talent Pool",
+    referralsTab: "Agency & Referrals",
+    addToPool: "Save to Talent Pool",
+    submitReferral: "Submit Referral",
+    referralTypeEmployee: "Employee Referral",
+    referralTypeAgency: "External Agency",
+  },
 } as const;
 
 export type TranslationDict = typeof en;

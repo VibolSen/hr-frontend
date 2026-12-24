@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FiBarChart2, FiBriefcase, FiCheck, FiColumns, FiExternalLink, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiBarChart2, FiBriefcase, FiCheck, FiColumns, FiExternalLink, FiPlus, FiShare2, FiTrash2, FiUsers } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -35,8 +35,11 @@ export default function RecruitmentPage() {
   const { t, pickText } = useLocale();
   const canManage = hasPermission("employees.manage");
 
-  const [tab, setTab] = useState<"pipeline" | "requisitions" | "analytics">("pipeline");
+  const [tab, setTab] = useState<"pipeline" | "requisitions" | "talent_pool" | "referrals" | "analytics">("pipeline");
   const [data, setData] = useState<Overview | null>(null);
+  const [talentPool, setTalentPool] = useState<{ id: number; availability_status: string; notes?: string; candidate: { id: number; full_name: string; email: string } }[]>([]);
+  const [referrals, setReferrals] = useState<{ id: number; referral_type: string; agency_name?: string; status: string; bonus_amount: string; candidate: { full_name: string; email: string } }[]>([]);
+  const [refForm, setRefForm] = useState({ candidate_name: "", candidate_email: "", referral_type: "employee", agency_name: "", bonus_amount: "250" });
   const [reqTitle, setReqTitle] = useState("");
   const [candForm, setCandForm] = useState({ full_name: "", email: "", source: "linkedin", job_posting_id: "" });
   const [notice, setNotice] = useState<string | null>(null);
@@ -44,8 +47,14 @@ export default function RecruitmentPage() {
 
   const load = async () => {
     try {
-      const res = await apiRequest<Overview>("/v1/recruitment/overview");
+      const [res, tp, rf] = await Promise.all([
+        apiRequest<Overview>("/v1/recruitment/overview"),
+        apiRequest<{ data: typeof talentPool }>("/v1/recruitment/talent-pool").catch(() => ({ data: [] })),
+        apiRequest<{ data: typeof referrals }>("/v1/recruitment/referrals").catch(() => ({ data: [] })),
+      ]);
       setData(res);
+      setTalentPool(tp.data);
+      setReferrals(rf.data);
       setLoadError(null);
       if (res.postings.length > 0 && !candForm.job_posting_id) {
         setCandForm((p) => ({ ...p, job_posting_id: String(res.postings[0].id) }));
@@ -112,6 +121,31 @@ export default function RecruitmentPage() {
     await load();
   };
 
+  const addToPool = async (candidateId: number) => {
+    const res = await apiRequest<{ message: string }>("/v1/recruitment/talent-pool", {
+      method: "POST",
+      body: JSON.stringify({ candidate_id: candidateId, availability_status: "available" }),
+    });
+    setNotice(res.message);
+    await load();
+  };
+
+  const removeFromPool = async (entryId: number) => {
+    await apiRequest(`/v1/recruitment/talent-pool/${entryId}`, { method: "DELETE" });
+    await load();
+  };
+
+  const submitReferral = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await apiRequest<{ message: string }>("/v1/recruitment/referrals", {
+      method: "POST",
+      body: JSON.stringify({ ...refForm, bonus_amount: Number(refForm.bonus_amount) }),
+    });
+    setNotice(res.message);
+    setRefForm({ candidate_name: "", candidate_email: "", referral_type: "employee", agency_name: "", bonus_amount: "250" });
+    await load();
+  };
+
   if (loadError) return <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{loadError}</div>;
   if (!data) return <p className="text-sm text-slate-500">{t.app.loading}</p>;
 
@@ -132,6 +166,8 @@ export default function RecruitmentPage() {
       items={[
         { key: "pipeline", label: t.recruitment.pipelineTab, icon: FiColumns, badge: data.applications.length },
         { key: "requisitions", label: t.recruitment.requisitionsTab, icon: FiBriefcase, badge: data.requisitions.length },
+        { key: "talent_pool", label: t.phase7.talentPoolTab, icon: FiUsers, badge: talentPool.length },
+        { key: "referrals", label: t.phase7.referralsTab, icon: FiShare2, badge: referrals.length },
         { key: "analytics", label: t.recruitment.analyticsTab, icon: FiBarChart2 },
       ]}
       activeKey={tab}
@@ -174,13 +210,22 @@ export default function RecruitmentPage() {
                       <p className="font-bold text-xs">{app.candidate.full_name}</p>
                       <p className="text-[11px] text-slate-500 truncate">{pickText(app.job_posting.title_en, app.job_posting.title_km)}</p>
                       {canManage && (
-                        <select
-                          value={app.stage}
-                          onChange={(e) => moveStage(app.id, e.target.value)}
-                          className="w-full mt-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px]"
-                        >
-                          {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
-                        </select>
+                        <div className="flex flex-col gap-1">
+                          <select
+                            value={app.stage}
+                            onChange={(e) => moveStage(app.id, e.target.value)}
+                            className="w-full mt-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px]"
+                          >
+                            {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => void addToPool(app.candidate.id)}
+                            className="text-[10px] font-semibold text-blue-600 hover:underline text-left"
+                          >
+                            + {t.phase7.addToPool}
+                          </button>
+                        </div>
                       )}
                     </div>
                   ))}
@@ -249,6 +294,61 @@ export default function RecruitmentPage() {
           <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <p className="text-xs text-slate-500">{t.recruitment.costPerHire}</p>
             <p className="text-2xl font-bold mt-1 text-emerald-600">${data.analytics.avg_cost_per_hire}</p>
+          </div>
+        </div>
+      )}
+
+      {tab === "talent_pool" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {talentPool.length === 0 ? (
+            <p className="text-sm text-slate-500">{t.app.noData}</p>
+          ) : (
+            talentPool.map((tp) => (
+              <div key={tp.id} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center gap-3">
+                <div>
+                  <p className="font-bold text-sm">{tp.candidate.full_name}</p>
+                  <p className="text-xs text-slate-500">{tp.candidate.email}</p>
+                  <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    {tp.availability_status}
+                  </span>
+                </div>
+                {canManage && (
+                  <button type="button" onClick={() => void removeFromPool(tp.id)} className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
+                    <FiTrash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {tab === "referrals" && (
+        <div className="space-y-4">
+          <form onSubmit={submitReferral} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <input required placeholder={t.auth.fullName} value={refForm.candidate_name} onChange={(e) => setRefForm({ ...refForm, candidate_name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <input required type="email" placeholder={t.auth.email} value={refForm.candidate_email} onChange={(e) => setRefForm({ ...refForm, candidate_email: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <select value={refForm.referral_type} onChange={(e) => setRefForm({ ...refForm, referral_type: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+              <option value="employee">{t.phase7.referralTypeEmployee}</option>
+              <option value="agency">{t.phase7.referralTypeAgency}</option>
+            </select>
+            <input placeholder="Agency / Bonus ($)" value={refForm.agency_name} onChange={(e) => setRefForm({ ...refForm, agency_name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+              {t.phase7.submitReferral}
+            </button>
+          </form>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {referrals.map((rf) => (
+              <div key={rf.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                <div>
+                  <p className="font-bold text-sm">{rf.candidate.full_name}</p>
+                  <p className="text-xs text-slate-500">{rf.referral_type}{rf.agency_name ? ` · ${rf.agency_name}` : ""} · ${rf.bonus_amount}</p>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">
+                  {rf.status}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       )}

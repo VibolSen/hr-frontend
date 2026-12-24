@@ -7,6 +7,7 @@ import { API_BASE_URL, ApiError, apiRequest, getAuthToken } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Pagination } from "@/components/Pagination";
 
 interface EmployeeRow {
   id: number;
@@ -37,6 +38,10 @@ export default function EmployeesPage() {
   const [tab, setTab] = useState<"list" | "custom_fields" | "import">("list");
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const [search, setSearch] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [departments, setDepartments] = useState<{ id: number; name: string }[]>([]);
   const [locations, setLocations] = useState<{ id: number; name: string }[]>([]);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
@@ -65,13 +70,26 @@ export default function EmployeesPage() {
   const [importResult, setImportResult] = useState<string | null>(null);
 
   const loadData = async () => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (deptFilter) params.set("department_id", deptFilter);
+    if (statusFilter) params.set("status", statusFilter);
+    params.set("page", String(page));
+
     const [empRes, dRes, lRes, cfRes] = await Promise.all([
-      apiRequest<{ data: EmployeeRow[] }>(`/v1/employees?search=${encodeURIComponent(search)}`),
+      apiRequest<{ data: EmployeeRow[]; current_page?: number; last_page?: number; total?: number }>(
+        `/v1/employees?${params.toString()}`
+      ),
       apiRequest<{ data: { id: number; name: string }[] }>("/v1/organization/departments"),
       apiRequest<{ data: { id: number; name: string }[] }>("/v1/organization/locations"),
       apiRequest<{ data: CustomField[] }>("/v1/custom-fields"),
     ]);
     setEmployees(empRes.data);
+    setMeta({
+      current_page: empRes.current_page ?? 1,
+      last_page: empRes.last_page ?? 1,
+      total: empRes.total ?? empRes.data.length,
+    });
     setDepartments(dRes.data);
     setLocations(lRes.data);
     setCustomFields(cfRes.data);
@@ -85,7 +103,7 @@ export default function EmployeesPage() {
     }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [search, deptFilter, statusFilter, page]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -247,14 +265,49 @@ export default function EmployeesPage() {
 
       {tab === "list" && (
         <div className="space-y-4">
-          <div className="relative max-w-md">
-            <FiSearch className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t.app.search}
-              className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-            />
+          <div className="flex flex-wrap gap-3">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
+              <FiSearch className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+              <input
+                value={search}
+                onChange={(e) => {
+                  setPage(1);
+                  setSearch(e.target.value);
+                }}
+                placeholder={t.app.search}
+                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+              />
+            </div>
+            <select
+              value={deptFilter}
+              onChange={(e) => {
+                setPage(1);
+                setDeptFilter(e.target.value);
+              }}
+              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+            >
+              <option value="">{t.pagination.allDepartments}</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setPage(1);
+                setStatusFilter(e.target.value);
+              }}
+              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+            >
+              <option value="">{t.pagination.allStatuses}</option>
+              {(["active", "probation", "on_leave", "terminated"] as const).map((s) => (
+                <option key={s} value={s}>
+                  {t.enums[s]}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
@@ -284,7 +337,7 @@ export default function EmployeesPage() {
                     <td className="px-4 py-3 text-slate-500">{emp.location?.name ?? "—"}</td>
                     <td className="px-4 py-3">
                       <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                        {emp.employment_status}
+                        {t.enums[emp.employment_status as keyof typeof t.enums] ?? emp.employment_status}
                       </span>
                     </td>
                   </tr>
@@ -292,6 +345,12 @@ export default function EmployeesPage() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={meta.current_page}
+            lastPage={meta.last_page}
+            total={meta.total}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

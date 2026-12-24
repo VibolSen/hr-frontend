@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FiBarChart2, FiBriefcase, FiCheck, FiColumns, FiPlus } from "react-icons/fi";
+import { FiBarChart2, FiBriefcase, FiCheck, FiColumns, FiExternalLink, FiPlus, FiTrash2 } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -81,6 +82,14 @@ export default function RecruitmentPage() {
     await load();
   };
 
+  const deleteReq = async (id: number) => {
+    const res = await apiRequest<{ message: string }>(`/v1/recruitment/requisitions/${id}`, {
+      method: "DELETE",
+    });
+    setNotice(res.message);
+    await load();
+  };
+
   const addCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await apiRequest<{ message: string }>("/v1/recruitment/candidates", {
@@ -110,6 +119,16 @@ export default function RecruitmentPage() {
     <SubSidebarLayout
       title={t.recruitment.title}
       subtitle={t.recruitment.subtitle}
+      actions={
+        <Link
+          href="/careers"
+          target="_blank"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+        >
+          <FiExternalLink className="w-4 h-4 text-blue-600" />
+          {t.careers.openPositions}
+        </Link>
+      }
       items={[
         { key: "pipeline", label: t.recruitment.pipelineTab, icon: FiColumns, badge: data.applications.length },
         { key: "requisitions", label: t.recruitment.requisitionsTab, icon: FiBriefcase, badge: data.requisitions.length },
@@ -182,17 +201,31 @@ export default function RecruitmentPage() {
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {data.requisitions.map((r) => (
-              <div key={r.id} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+              <div key={r.id} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center gap-3">
                 <div>
                   <span className="text-xs font-mono text-blue-600">{r.req_code}</span>
                   <p className="font-bold text-sm">{r.title}</p>
-                  <p className="text-xs text-slate-500">{r.status}</p>
+                  <p className="text-xs text-slate-500">
+                    {t.enums[r.status as keyof typeof t.enums] ?? r.status}
+                  </p>
                 </div>
-                {canManage && r.status === "pending" && (
-                  <button onClick={() => approveReq(r.id)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">
-                    <FiCheck className="w-3.5 h-3.5" /> {t.app.approve}
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  {canManage && r.status === "pending" && (
+                    <button onClick={() => approveReq(r.id)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">
+                      <FiCheck className="w-3.5 h-3.5" /> {t.app.approve}
+                    </button>
+                  )}
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteReq(r.id)}
+                      aria-label={t.app.delete}
+                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    >
+                      <FiTrash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

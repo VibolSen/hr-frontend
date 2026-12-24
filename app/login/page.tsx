@@ -153,6 +153,12 @@ export default function LoginPage() {
       {/* Right Auth Form Panel */}
       <div className="flex flex-col items-center justify-center p-6 sm:p-10 relative">
         <div className="absolute top-5 right-5 flex items-center gap-2">
+          <Link
+            href="/careers"
+            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 shadow-xs"
+          >
+            {t.careers.openPositions} →
+          </Link>
           <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-900 shadow-xs">
             <FiGlobe className="w-3.5 h-3.5 mx-2 text-slate-500" />
             <button
@@ -232,9 +238,17 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1.5 text-slate-600 dark:text-slate-300">
-                {t.auth.password}
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  {t.auth.password}
+                </label>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  {t.passwordReset.forgotLink}
+                </Link>
+              </div>
               <div className="relative">
                 <FiLock className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
                 <input

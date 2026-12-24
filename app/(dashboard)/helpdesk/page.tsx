@@ -92,18 +92,18 @@ export default function HelpdeskPage() {
             <input required placeholder={t.helpdesk.subject} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
             <div className="grid grid-cols-2 gap-2">
               <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="general">General</option>
-                <option value="payroll">Payroll</option>
-                <option value="leave">Leave</option>
-                <option value="benefits">Benefits</option>
-                <option value="it">IT</option>
-                <option value="policy">Policy</option>
+                <option value="general">{t.enums.general}</option>
+                <option value="payroll">{t.enums.payroll}</option>
+                <option value="leave">{t.enums.leave}</option>
+                <option value="benefits">{t.enums.benefits}</option>
+                <option value="it">{t.enums.it}</option>
+                <option value="policy">{t.enums.policy}</option>
               </select>
               <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="urgent">Urgent</option>
+                <option value="low">{t.enums.low}</option>
+                <option value="medium">{t.enums.medium}</option>
+                <option value="high">{t.enums.high}</option>
+                <option value="urgent">{t.enums.urgent}</option>
               </select>
             </div>
             <textarea required rows={4} placeholder={t.helpdesk.description} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
@@ -119,12 +119,12 @@ export default function HelpdeskPage() {
                     <h3 className="font-bold text-sm">{tk.subject}</h3>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                    {tk.status}
+                    {t.enums[tk.status as keyof typeof t.enums] ?? tk.status}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tk.description}</p>
                 <p className="text-[11px] text-slate-400">
-                  {tk.category} · {tk.priority} · {tk.created_at?.slice(0, 10)}
+                  {t.enums[tk.category as keyof typeof t.enums] ?? tk.category} · {t.enums[tk.priority as keyof typeof t.enums] ?? tk.priority} · {tk.created_at?.slice(0, 10)}
                 </p>
               </div>
             ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiBriefcase, FiDollarSign, FiMapPin, FiPlus, FiUsers } from "react-icons/fi";
+import { FiBriefcase, FiDollarSign, FiMapPin, FiPlus, FiTrash2, FiUsers } from "react-icons/fi";
 import { RiOrganizationChart } from "react-icons/ri";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
@@ -174,6 +174,11 @@ export default function OrganizationPage() {
     await loadAll();
   };
 
+  const deleteOrgItem = async (resource: "departments" | "teams" | "locations" | "cost-centers", id: number) => {
+    await apiRequest(`/v1/organization/${resource}/${id}`, { method: "DELETE" });
+    await loadAll();
+  };
+
   const tabs = [
     { key: "chart" as const, label: t.org.orgChart, icon: RiOrganizationChart },
     { key: "departments" as const, label: t.org.departments, icon: FiBriefcase, badge: departments.length },
@@ -225,9 +230,21 @@ export default function OrganizationPage() {
                   <span className="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">{d.code}</span>
                 </div>
                 <p className="text-xs text-slate-500">{d.description || "—"}</p>
-                <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <span className="flex items-center gap-1"><FiUsers className="w-3.5 h-3.5" /> {d.employees_count} {t.org.members}</span>
-                  <span className="flex items-center gap-1"><FiMapPin className="w-3.5 h-3.5" /> {d.location?.name ?? "—"}</span>
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-4">
+                    <span className="flex items-center gap-1"><FiUsers className="w-3.5 h-3.5" /> {d.employees_count} {t.org.members}</span>
+                    <span className="flex items-center gap-1"><FiMapPin className="w-3.5 h-3.5" /> {d.location?.name ?? "—"}</span>
+                  </div>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteOrgItem("departments", d.id)}
+                      aria-label={t.app.delete}
+                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    >
+                      <FiTrash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -255,7 +272,19 @@ export default function OrganizationPage() {
               <div key={tm.id} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                 <div className="flex justify-between items-center mb-1">
                   <span className="font-bold">{tm.name}</span>
-                  <span className="text-xs font-mono text-slate-500">{tm.code}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono text-slate-500">{tm.code}</span>
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={() => void deleteOrgItem("teams", tm.id)}
+                        aria-label={t.app.delete}
+                        className="p-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+                      >
+                        <FiTrash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <p className="text-xs text-slate-500">{tm.department?.name} · {tm.employees_count} {t.org.members}</p>
               </div>
@@ -282,7 +311,19 @@ export default function OrganizationPage() {
               <div key={l.id} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                 <div className="flex justify-between items-center mb-1">
                   <span className="font-bold">{l.name}</span>
-                  <span className="text-xs font-mono text-slate-500">{l.code}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono text-slate-500">{l.code}</span>
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={() => void deleteOrgItem("locations", l.id)}
+                        aria-label={t.app.delete}
+                        className="p-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+                      >
+                        <FiTrash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <p className="text-xs text-slate-500">{l.city}, {l.country} · {l.timezone} ({l.currency})</p>
               </div>
@@ -308,7 +349,19 @@ export default function OrganizationPage() {
               <div key={cc.id} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                 <div className="flex justify-between items-center mb-1">
                   <span className="font-bold">{cc.name}</span>
-                  <span className="text-xs font-mono text-slate-500">{cc.code}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono text-slate-500">{cc.code}</span>
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={() => void deleteOrgItem("cost-centers", cc.id)}
+                        aria-label={t.app.delete}
+                        className="p-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+                      >
+                        <FiTrash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
                   ${Number(cc.annual_budget).toLocaleString()} {cc.currency}

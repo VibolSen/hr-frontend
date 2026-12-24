@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FiClipboard } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useLocale } from "@/components/LocaleProvider";
+import { Pagination } from "@/components/Pagination";
 
 interface AuditRow {
   id: number;
@@ -22,20 +23,31 @@ export default function AuditLogsPage() {
   const [logs, setLogs] = useState<AuditRow[]>([]);
   const [summary, setSummary] = useState<{ total: number; today: number }>({ total: 0, today: 0 });
   const [actionFilter, setActionFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [selected, setSelected] = useState<AuditRow | null>(null);
 
   useEffect(() => {
-    const query = actionFilter ? `?action=${encodeURIComponent(actionFilter)}` : "";
+    const params = new URLSearchParams();
+    if (actionFilter) params.set("action", actionFilter);
+    params.set("page", String(page));
     Promise.all([
-      apiRequest<{ data: AuditRow[] }>(`/v1/audit-logs${query}`),
+      apiRequest<{ data: AuditRow[]; current_page?: number; last_page?: number; total?: number }>(
+        `/v1/audit-logs?${params.toString()}`
+      ),
       apiRequest<{ total: number; today: number }>("/v1/audit-logs/summary"),
     ])
       .then(([l, s]) => {
         setLogs(l.data);
+        setMeta({
+          current_page: l.current_page ?? 1,
+          last_page: l.last_page ?? 1,
+          total: l.total ?? l.data.length,
+        });
         setSummary(s);
       })
       .catch(() => {});
-  }, [actionFilter]);
+  }, [actionFilter, page]);
 
   return (
     <div className="space-y-6">
@@ -59,7 +71,10 @@ export default function AuditLogsPage() {
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center">
           <select
             value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
+            onChange={(e) => {
+              setPage(1);
+              setActionFilter(e.target.value);
+            }}
             className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
           >
             <option value="">All Actions</option>
@@ -109,6 +124,13 @@ export default function AuditLogsPage() {
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        currentPage={meta.current_page}
+        lastPage={meta.last_page}
+        total={meta.total}
+        onPageChange={setPage}
+      />
 
       {selected && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setSelected(null)}>

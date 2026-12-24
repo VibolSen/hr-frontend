@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiAward, FiBookOpen, FiDollarSign } from "react-icons/fi";
+import { FiAward, FiBookOpen, FiDollarSign, FiPlus, FiTrash2 } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
+import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 
@@ -15,9 +16,12 @@ interface LearningOverview {
 }
 
 export default function LearningPage() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("employees.manage");
   const { t, pickText } = useLocale();
   const [tab, setTab] = useState<"catalog" | "skills" | "budgets">("catalog");
   const [data, setData] = useState<LearningOverview | null>(null);
+  const [courseForm, setCourseForm] = useState({ code: "", title_en: "", title_km: "", duration_hours: "4", cost: "0" });
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -53,6 +57,27 @@ export default function LearningPage() {
     await load();
   };
 
+  const createCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await apiRequest<{ message: string }>("/v1/learning/courses", {
+      method: "POST",
+      body: JSON.stringify({
+        ...courseForm,
+        duration_hours: Number(courseForm.duration_hours),
+        cost: Number(courseForm.cost),
+      }),
+    });
+    setNotice(res.message);
+    setCourseForm({ code: "", title_en: "", title_km: "", duration_hours: "4", cost: "0" });
+    await load();
+  };
+
+  const deleteCourse = async (id: number) => {
+    const res = await apiRequest<{ message: string }>(`/v1/learning/courses/${id}`, { method: "DELETE" });
+    setNotice(res.message);
+    await load();
+  };
+
   if (loadError) return <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{loadError}</div>;
   if (!data) return <p className="text-sm text-slate-500">{t.app.loading}</p>;
 
@@ -71,7 +96,19 @@ export default function LearningPage() {
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
 
       {tab === "catalog" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-4">
+          {canManage && (
+            <form onSubmit={createCourse} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <input required placeholder={t.org.code} value={courseForm.code} onChange={(e) => setCourseForm({ ...courseForm, code: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <input required placeholder="Title (EN)" value={courseForm.title_en} onChange={(e) => setCourseForm({ ...courseForm, title_en: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <input placeholder="Title (ខ្មែរ)" value={courseForm.title_km} onChange={(e) => setCourseForm({ ...courseForm, title_km: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <input type="number" min={1} placeholder="Hours" value={courseForm.duration_hours} onChange={(e) => setCourseForm({ ...courseForm, duration_hours: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+                <FiPlus className="w-4 h-4" /> {t.app.create}
+              </button>
+            </form>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {data.courses.map((c) => {
             const enr = data.my_enrollments.find((e) => e.course_id === c.id);
             return (
@@ -81,22 +118,35 @@ export default function LearningPage() {
                   <h3 className="font-bold text-sm">{pickText(c.title_en, c.title_km)}</h3>
                   <p className="text-xs text-slate-500">{c.provider} · ${c.cost}</p>
                 </div>
-                {enr ? (
-                  enr.status === "completed" ? (
-                    <span className="text-xs font-semibold text-emerald-600">Completed</span>
+                <div className="flex items-center gap-2">
+                  {enr ? (
+                    enr.status === "completed" ? (
+                      <span className="text-xs font-semibold text-emerald-600">{t.enums.completed}</span>
+                    ) : (
+                      <button onClick={() => complete(enr.id)} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">
+                        {t.learning.markComplete}
+                      </button>
+                    )
                   ) : (
-                    <button onClick={() => complete(enr.id)} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">
-                      {t.learning.markComplete}
+                    <button onClick={() => enroll(c.id)} className="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">
+                      {t.learning.enroll}
                     </button>
-                  )
-                ) : (
-                  <button onClick={() => enroll(c.id)} className="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">
-                    {t.learning.enroll}
-                  </button>
-                )}
+                  )}
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteCourse(c.id)}
+                      aria-label={t.app.delete}
+                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    >
+                      <FiTrash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
+          </div>
         </div>
       )}
 

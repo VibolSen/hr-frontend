@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiAlertTriangle, FiCalendar, FiCheck, FiFileText, FiList, FiPlus, FiRefreshCw, FiSun, FiX } from "react-icons/fi";
+import { FiAlertTriangle, FiCalendar, FiCheck, FiFileText, FiList, FiPlus, FiRefreshCw, FiSun, FiTrash2, FiX } from "react-icons/fi";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -136,6 +136,11 @@ export default function LeavePage() {
       body: JSON.stringify(holidayForm),
     });
     setHolidayForm({ name_en: "", name_km: "", holiday_date: "" });
+    await loadAll();
+  };
+
+  const deleteHoliday = async (id: number) => {
+    await apiRequest(`/v1/leave/holidays/${id}`, { method: "DELETE" });
     await loadAll();
   };
 
@@ -300,9 +305,21 @@ export default function LeavePage() {
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {holidays.map((h) => (
-              <div key={h.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+              <div key={h.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center gap-2">
                 <span className="font-semibold text-sm">{pickText(h.name_en, h.name_km)}</span>
-                <span className="text-xs font-mono text-slate-500">{h.holiday_date?.slice(0, 10)}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono text-slate-500">{h.holiday_date?.slice(0, 10)}</span>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteHoliday(h.id)}
+                      aria-label={t.app.delete}
+                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    >
+                      <FiTrash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

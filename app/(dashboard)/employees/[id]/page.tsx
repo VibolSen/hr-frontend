@@ -7,6 +7,7 @@ import { FiArrowLeft, FiFileText, FiPlus, FiUpload } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { DependentsPanel } from "@/components/DependentsPanel";
 
 interface EmployeeDetail {
   id: number;
@@ -248,6 +249,8 @@ export default function EmployeeDetailPage() {
           </div>
         </div>
       )}
+
+      <DependentsPanel employeeId={emp.id} />
     </div>
   );
 }

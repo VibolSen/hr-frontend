@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiCheckSquare, FiRefreshCw, FiSquare, FiUserCheck, FiUserMinus } from "react-icons/fi";
+import { FiCheckSquare, FiClock, FiRefreshCw, FiSquare, FiUserCheck, FiUserMinus } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -28,12 +28,24 @@ interface OffboardingCaseRow {
   asset_returns: { id: number; asset_name: string; returned: boolean }[];
 }
 
+interface PreboardingCaseRow {
+  id: number;
+  expected_start_date: string;
+  background_check_status: string;
+  welcome_kit_status: string;
+  status: string;
+  notes?: string;
+  candidate: { id: number; full_name: string; email: string };
+  milestones: { id: number; title_en: string; title_km?: string; is_completed: boolean }[];
+}
+
 export default function LifecyclePage() {
   const { hasPermission } = useAuth();
   const { t, pickText } = useLocale();
   const canManage = hasPermission("employees.manage");
 
-  const [tab, setTab] = useState<"onboarding" | "offboarding">("onboarding");
+  const [tab, setTab] = useState<"preboarding" | "onboarding" | "offboarding">("onboarding");
+  const [preboardingCases, setPreboardingCases] = useState<PreboardingCaseRow[]>([]);
   const [onboardingCases, setOnboardingCases] = useState<OnboardingCaseRow[]>([]);
   const [offboardingCases, setOffboardingCases] = useState<OffboardingCaseRow[]>([]);
   const [employees, setEmployees] = useState<{ id: number; full_name: string; employee_code: string }[]>([]);
@@ -42,7 +54,10 @@ export default function LifecyclePage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadAll = async () => {
-    const [onb, off, emps] = await Promise.all([
+    const [pre, onb, off, emps] = await Promise.all([
+      canManage
+        ? apiRequest<{ data: PreboardingCaseRow[] }>("/v1/lifecycle/preboarding/cases")
+        : Promise.resolve({ data: [] }),
       apiRequest<{ data: OnboardingCaseRow[] }>("/v1/lifecycle/onboarding/cases"),
       canManage
         ? apiRequest<{ data: OffboardingCaseRow[] }>("/v1/lifecycle/offboarding/cases")
@@ -51,6 +66,7 @@ export default function LifecyclePage() {
         ? apiRequest<{ data: { id: number; full_name: string; employee_code: string }[] }>("/v1/employees")
         : Promise.resolve({ data: [] }),
     ]);
+    setPreboardingCases(pre.data);
     setOnboardingCases(onb.data);
     setOffboardingCases(off.data);
     setEmployees(emps.data);
@@ -105,6 +121,19 @@ export default function LifecyclePage() {
     await loadAll();
   };
 
+  const togglePreMilestone = async (milestoneId: number) => {
+    await apiRequest(`/v1/lifecycle/preboarding/milestones/${milestoneId}/toggle`, { method: "POST" });
+    await loadAll();
+  };
+
+  const updatePreStatus = async (caseId: number, patch: Record<string, string>) => {
+    await apiRequest(`/v1/lifecycle/preboarding/cases/${caseId}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+    await loadAll();
+  };
+
   return (
     <SubSidebarLayout
       title={t.lifecycle.title}
@@ -117,6 +146,7 @@ export default function LifecyclePage() {
         ) : undefined
       }
       items={[
+        { key: "preboarding", label: t.phase6.preboardingTab, icon: FiClock, badge: preboardingCases.length, hidden: !canManage },
         { key: "onboarding", label: t.lifecycle.onboardingTab, icon: FiUserCheck, badge: onboardingCases.length },
         { key: "offboarding", label: t.lifecycle.offboardingTab, icon: FiUserMinus, badge: offboardingCases.length },
       ]}
@@ -124,6 +154,78 @@ export default function LifecyclePage() {
       onChange={setTab}
     >
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
+
+      {tab === "preboarding" && canManage && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {preboardingCases.length === 0 ? (
+            <p className="text-sm text-slate-500">{t.app.noData}</p>
+          ) : (
+            preboardingCases.map((c) => (
+              <div key={c.id} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex justify-between items-start gap-2">
+                  <div>
+                    <h3 className="font-bold text-sm">{c.candidate.full_name}</h3>
+                    <p className="text-xs text-slate-500">{c.candidate.email}</p>
+                    <p className="text-xs font-mono text-blue-600 mt-0.5">
+                      {t.phase6.expectedStart}: {c.expected_start_date.slice(0, 10)}
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    {c.status}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <label className="space-y-1">
+                    <span className="text-slate-500">{t.phase6.backgroundCheck}</span>
+                    <select
+                      value={c.background_check_status}
+                      onChange={(e) => void updatePreStatus(c.id, { background_check_status: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                    >
+                      <option value="pending">pending</option>
+                      <option value="in_progress">in_progress</option>
+                      <option value="cleared">cleared</option>
+                      <option value="flagged">flagged</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-slate-500">{t.phase6.welcomeKit}</span>
+                    <select
+                      value={c.welcome_kit_status}
+                      onChange={(e) => void updatePreStatus(c.id, { welcome_kit_status: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                    >
+                      <option value="pending">pending</option>
+                      <option value="ordered">ordered</option>
+                      <option value="shipped">shipped</option>
+                      <option value="delivered">delivered</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="space-y-1.5 pt-1">
+                  {c.milestones.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => void togglePreMilestone(m.id)}
+                      className="w-full flex items-center gap-2 text-left text-xs p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      {m.is_completed ? (
+                        <FiCheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <FiSquare className="w-4 h-4 text-slate-400 shrink-0" />
+                      )}
+                      <span className={m.is_completed ? "line-through text-slate-400" : ""}>
+                        {pickText(m.title_en, m.title_km)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
 
       {tab === "onboarding" && (
         <div className="space-y-4">

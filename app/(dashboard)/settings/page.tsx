@@ -22,6 +22,7 @@ import { useAuth, type AuthUser } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { DependentsPanel } from "@/components/DependentsPanel";
 
 type SettingsTab = "profile" | "preferences" | "security" | "sessions";
 
@@ -614,6 +615,8 @@ function SettingsContent() {
               )}
             </div>
           )}
+
+          {user?.employee && <DependentsPanel employeeId={user.employee.id} />}
         </div>
       )}
 

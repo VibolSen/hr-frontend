@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiAlertTriangle, FiCalendar, FiCheck, FiClock, FiFileText, FiMapPin, FiTrendingUp, FiX } from "react-icons/fi";
+import { FiAlertTriangle, FiBarChart2, FiCalendar, FiCheck, FiClock, FiFileText, FiMapPin, FiTrendingUp, FiUpload, FiUsers, FiX } from "react-icons/fi";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -53,9 +53,14 @@ export default function AttendancePage() {
   const { hasPermission } = useAuth();
   const { t, pickText } = useLocale();
   const canApprove = hasPermission("leave.approve");
+  const canManageOrg = hasPermission("organization.manage");
 
-  const [tab, setTab] = useState<"clock" | "shifts" | "overtime" | "timesheets" | "exceptions">("clock");
+  const [tab, setTab] = useState<"clock" | "team" | "shifts" | "overtime" | "timesheets" | "exceptions" | "import" | "reports">("clock");
   const [logs, setLogs] = useState<AttendanceRow[]>([]);
+  const [teamRows, setTeamRows] = useState<{ employee_id: number; employee_code: string; full_name: string; department?: string; status: string; clock_in_at?: string; clock_out_at?: string }[]>([]);
+  const [reportRows, setReportRows] = useState<{ employee_id: number; employee_code: string; full_name: string; present_days: number; late_days: number; absent_days: number; total_worked_hours: number }[]>([]);
+  const [markForm, setMarkForm] = useState({ employee_id: "", work_date: new Date().toISOString().slice(0, 10), status: "present", clock_in_time: "08:30", clock_out_time: "17:30" });
+  const [bulkCsv, setBulkCsv] = useState("employee_code,work_date,status,clock_in_time,clock_out_time\nEMP-001,2026-12-24,present,08:30,17:30");
   const [exceptions, setExceptions] = useState<AttendanceRow[]>([]);
   const [shifts, setShifts] = useState<ShiftRow[]>([]);
   const [overtimes, setOvertimes] = useState<OvertimeRow[]>([]);
@@ -75,18 +80,22 @@ export default function AttendancePage() {
 
   const loadAll = async () => {
     try {
-      const [l, ex, sh, ot, ts] = await Promise.all([
+      const [l, ex, sh, ot, ts, tm, rp] = await Promise.all([
         apiRequest<{ data: AttendanceRow[] }>("/v1/attendance/logs"),
         apiRequest<{ data: AttendanceRow[] }>("/v1/attendance/exceptions"),
         apiRequest<{ shifts: ShiftRow[] }>("/v1/attendance/shifts"),
         apiRequest<{ data: OvertimeRow[] }>("/v1/attendance/overtime"),
         apiRequest<{ data: TimesheetRow[] }>("/v1/attendance/timesheets"),
+        canApprove ? apiRequest<{ data: typeof teamRows }>("/v1/attendance/team") : Promise.resolve({ data: [] }),
+        canApprove ? apiRequest<{ data: typeof reportRows }>("/v1/attendance/reports") : Promise.resolve({ data: [] }),
       ]);
       setLogs(l.data);
       setExceptions(ex.data);
       setShifts(sh.shifts);
       setOvertimes(ot.data);
       setTimesheets(ts.data);
+      setTeamRows(tm.data);
+      setReportRows(rp.data);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
     }
@@ -180,6 +189,45 @@ export default function AttendancePage() {
     await loadAll();
   };
 
+  const handleMarkAttendance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>("/v1/attendance/mark", {
+        method: "POST",
+        body: JSON.stringify({ ...markForm, employee_id: Number(markForm.employee_id) }),
+      });
+      setNotice(res.message);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
+  };
+
+  const handleBulkImport = async () => {
+    setError(null);
+    try {
+      const lines = bulkCsv.trim().split(/\r?\n/);
+      const headers = lines[0].split(",").map((h) => h.trim());
+      const rows = lines.slice(1).map((line) => {
+        const cols = line.split(",").map((c) => c.trim());
+        const obj: Record<string, string> = {};
+        headers.forEach((h, i) => {
+          if (cols[i]) obj[h] = cols[i];
+        });
+        return obj;
+      });
+      const res = await apiRequest<{ message: string; imported: number }>("/v1/attendance/import", {
+        method: "POST",
+        body: JSON.stringify({ rows }),
+      });
+      setNotice(`${res.message} (${res.imported})`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
+  };
+
   return (
     <SubSidebarLayout
       title={t.attendance.title}
@@ -196,10 +244,13 @@ export default function AttendancePage() {
       }
       items={[
         { key: "clock", label: t.attendance.clockTab, icon: FiClock, badge: logs.length },
+        { key: "team", label: t.phase6.teamAttendanceTab, icon: FiUsers, badge: teamRows.length, hidden: !canApprove },
         { key: "shifts", label: t.attendance.shiftsTab, icon: FiCalendar, badge: shifts.length },
         { key: "overtime", label: t.attendance.overtimeTab, icon: FiTrendingUp, badge: overtimes.length },
         { key: "timesheets", label: t.attendance.timesheetsTab, icon: FiFileText, badge: timesheets.length },
         { key: "exceptions", label: t.attendance.exceptionsTab, icon: FiAlertTriangle, badge: exceptions.length },
+        { key: "import", label: t.phase6.bulkImportTab, icon: FiUpload, hidden: !canManageOrg },
+        { key: "reports", label: t.phase6.reportsTab, icon: FiBarChart2, badge: reportRows.length, hidden: !canApprove },
       ]}
       activeKey={tab}
       onChange={setTab}
@@ -320,6 +371,104 @@ export default function AttendancePage() {
               </div>
             ))
           )}
+        </div>
+      )}
+
+      {tab === "team" && canApprove && (
+        <div className="space-y-4">
+          <form onSubmit={handleMarkAttendance} className="grid grid-cols-1 md:grid-cols-6 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <select required value={markForm.employee_id} onChange={(e) => setMarkForm({ ...markForm, employee_id: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+              <option value="">{t.employees.title}</option>
+              {teamRows.map((r) => (
+                <option key={r.employee_id} value={r.employee_id}>{r.employee_code} — {r.full_name}</option>
+              ))}
+            </select>
+            <input type="date" required value={markForm.work_date} onChange={(e) => setMarkForm({ ...markForm, work_date: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <select value={markForm.status} onChange={(e) => setMarkForm({ ...markForm, status: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+              <option value="present">{t.enums.present}</option>
+              <option value="late">{t.enums.late}</option>
+              <option value="absent">{t.enums.absent}</option>
+              <option value="on_leave">{t.enums.on_leave}</option>
+            </select>
+            <input type="time" value={markForm.clock_in_time} onChange={(e) => setMarkForm({ ...markForm, clock_in_time: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <input type="time" value={markForm.clock_out_time} onChange={(e) => setMarkForm({ ...markForm, clock_out_time: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+              {t.phase6.markAttendance}
+            </button>
+          </form>
+
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 text-left text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">{t.employees.employeeCode}</th>
+                  <th className="px-4 py-3">{t.org.name}</th>
+                  <th className="px-4 py-3">{t.employees.department}</th>
+                  <th className="px-4 py-3">In / Out</th>
+                  <th className="px-4 py-3">{t.app.status}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                {teamRows.map((r) => (
+                  <tr key={r.employee_id}>
+                    <td className="px-4 py-3 font-mono text-xs">{r.employee_code}</td>
+                    <td className="px-4 py-3 font-medium">{r.full_name}</td>
+                    <td className="px-4 py-3 text-slate-500">{r.department ?? "—"}</td>
+                    <td className="px-4 py-3 font-mono text-xs">{r.clock_in_at?.slice(11, 16) ?? "—"} / {r.clock_out_at?.slice(11, 16) ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">
+                        {t.enums[r.status as keyof typeof t.enums] ?? r.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === "import" && canManageOrg && (
+        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <h2 className="font-bold text-base">{t.phase6.bulkImportTab}</h2>
+          <textarea
+            rows={6}
+            value={bulkCsv}
+            onChange={(e) => setBulkCsv(e.target.value)}
+            className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs"
+          />
+          <button type="button" onClick={handleBulkImport} className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            {t.employees.runImport}
+          </button>
+        </div>
+      )}
+
+      {tab === "reports" && canApprove && (
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-800/60 text-left text-xs uppercase text-slate-500">
+              <tr>
+                <th className="px-4 py-3">{t.employees.employeeCode}</th>
+                <th className="px-4 py-3">{t.org.name}</th>
+                <th className="px-4 py-3">{t.enums.present}</th>
+                <th className="px-4 py-3">{t.enums.late}</th>
+                <th className="px-4 py-3">{t.enums.absent}</th>
+                <th className="px-4 py-3">Hours</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              {reportRows.map((r) => (
+                <tr key={r.employee_id}>
+                  <td className="px-4 py-3 font-mono text-xs">{r.employee_code}</td>
+                  <td className="px-4 py-3 font-medium">{r.full_name}</td>
+                  <td className="px-4 py-3 text-emerald-600 font-semibold">{r.present_days}</td>
+                  <td className="px-4 py-3 text-amber-600 font-semibold">{r.late_days}</td>
+                  <td className="px-4 py-3 text-red-600 font-semibold">{r.absent_days}</td>
+                  <td className="px-4 py-3 font-mono text-xs">{r.total_worked_hours}h</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </SubSidebarLayout>

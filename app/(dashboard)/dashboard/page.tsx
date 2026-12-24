@@ -18,6 +18,7 @@ import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { DashboardSkeleton } from "@/components/Skeletons";
+import { RoleDashboardWidgets } from "@/components/RoleDashboardWidgets";
 
 interface DashboardPayload {
   stats: {
@@ -207,6 +208,9 @@ export default function DashboardPage() {
           <FiCheckCircle className="w-4 h-4 shrink-0" /> {notice}
         </div>
       )}
+
+      {/* Role-Based Executive Dashboards & Charts (Task 43) */}
+      <RoleDashboardWidgets />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

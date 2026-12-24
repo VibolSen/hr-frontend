@@ -70,12 +70,17 @@ export function DependentsPanel({ employeeId }: { employeeId: number }) {
   };
 
   const handleDelete = async (id: number) => {
-    const res = await apiRequest<{ message: string }>(
-      `/v1/employees/${employeeId}/dependents/${id}`,
-      { method: "DELETE" }
-    );
-    setNotice(res.message);
-    await load();
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>(
+        `/v1/employees/${employeeId}/dependents/${id}`,
+        { method: "DELETE" }
+      );
+      setNotice(res.message);
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const relLabel = (r: string) => {

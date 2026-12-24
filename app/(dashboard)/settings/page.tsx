@@ -965,10 +965,15 @@ function SettingsContent() {
   );
 }
 
+function SettingsHydrated() {
+  const { user } = useAuth();
+  return <SettingsContent key={user?.id ?? "guest"} />;
+}
+
 export default function SettingsPage() {
   return (
     <Suspense fallback={null}>
-      <SettingsContent />
+      <SettingsHydrated />
     </Suspense>
   );
 }

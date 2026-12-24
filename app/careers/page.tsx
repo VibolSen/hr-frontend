@@ -21,6 +21,7 @@ interface PublicPosting {
 export default function PublicCareersPage() {
   const { locale, setLocale, t, pickText } = useLocale();
   const [postings, setPostings] = useState<PublicPosting[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<PublicPosting | null>(null);
   const [form, setForm] = useState({ full_name: "", email: "", phone: "", notes: "" });
@@ -33,7 +34,8 @@ export default function PublicCareersPage() {
     const timer = setTimeout(() => {
       apiRequest<{ data: PublicPosting[] }>("/v1/careers")
         .then((res) => setPostings(res.data))
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setLoading(false));
     }, 0);
     return () => clearTimeout(timer);
   }, []);
@@ -44,7 +46,8 @@ export default function PublicCareersPage() {
     return (
       p.title_en.toLowerCase().includes(q) ||
       (p.title_km ?? "").toLowerCase().includes(q) ||
-      p.description_en.toLowerCase().includes(q)
+      p.description_en.toLowerCase().includes(q) ||
+      (p.description_km ?? "").toLowerCase().includes(q)
     );
   });
 
@@ -139,7 +142,11 @@ export default function PublicCareersPage() {
           </div>
         )}
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500">
+            {t.app.loading}
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500">
             {t.careers.noOpenings}
           </div>

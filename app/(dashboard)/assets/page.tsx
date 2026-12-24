@@ -67,24 +67,39 @@ export default function AssetsPage() {
   const handleAssign = async (assetId: number) => {
     const empId = assignMap[assetId];
     if (!empId) return;
-    const res = await apiRequest<{ message: string }>(`/v1/assets/${assetId}/assign`, {
-      method: "POST",
-      body: JSON.stringify({ employee_id: Number(empId) }),
-    });
-    setNotice(res.message);
-    await loadAll();
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>(`/v1/assets/${assetId}/assign`, {
+        method: "POST",
+        body: JSON.stringify({ employee_id: Number(empId) }),
+      });
+      setNotice(res.message);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const handleReturn = async (assetId: number) => {
-    const res = await apiRequest<{ message: string }>(`/v1/assets/${assetId}/return`, { method: "POST" });
-    setNotice(res.message);
-    await loadAll();
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>(`/v1/assets/${assetId}/return`, { method: "POST" });
+      setNotice(res.message);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const handleDelete = async (assetId: number) => {
-    const res = await apiRequest<{ message: string }>(`/v1/assets/${assetId}`, { method: "DELETE" });
-    setNotice(res.message);
-    await loadAll();
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>(`/v1/assets/${assetId}`, { method: "DELETE" });
+      setNotice(res.message);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   return (

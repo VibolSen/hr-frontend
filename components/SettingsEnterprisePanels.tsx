@@ -19,6 +19,7 @@ export function NotificationSettingsPanel() {
   });
   const [channels, setChannels] = useState<{ channel: string; enabled: boolean }[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -35,21 +36,33 @@ export function NotificationSettingsPanel() {
   }, [canManage]);
 
   const savePrefs = async (next: typeof prefs) => {
+    const prev = prefs;
+    setError(null);
     setPrefs(next);
-    const res = await apiRequest<{ message: string }>("/v1/auth/notification-preferences", {
-      method: "PUT",
-      body: JSON.stringify(next),
-    });
-    setNotice(res.message);
+    try {
+      const res = await apiRequest<{ message: string }>("/v1/auth/notification-preferences", {
+        method: "PUT",
+        body: JSON.stringify(next),
+      });
+      setNotice(res.message);
+    } catch (err) {
+      setPrefs(prev);
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const toggleChannel = async (channel: string, enabled: boolean) => {
-    const res = await apiRequest<{ message: string }>(`/v1/settings/notification-channels/${channel}`, {
-      method: "PUT",
-      body: JSON.stringify({ enabled }),
-    });
-    setChannels((prev) => prev.map((c) => (c.channel === channel ? { ...c, enabled } : c)));
-    setNotice(res.message);
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>(`/v1/settings/notification-channels/${channel}`, {
+        method: "PUT",
+        body: JSON.stringify({ enabled }),
+      });
+      setChannels((prev) => prev.map((c) => (c.channel === channel ? { ...c, enabled } : c)));
+      setNotice(res.message);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   return (
@@ -57,6 +70,11 @@ export function NotificationSettingsPanel() {
       {notice && (
         <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
           <FiCheckCircle className="w-4 h-4" /> {notice}
+        </div>
+      )}
+      {error && (
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-xs text-red-700 dark:text-red-300">
+          {error}
         </div>
       )}
 
@@ -133,6 +151,7 @@ export function CompanyBrandingPanel() {
   });
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -157,14 +176,17 @@ export function CompanyBrandingPanel() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSaving(true);
     try {
       await apiRequest("/v1/settings/company", {
         method: "PUT",
         body: JSON.stringify(form),
       });
-      setNotice(t.app.save);
+      setNotice(t.settings.savePreferences);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -172,6 +194,7 @@ export function CompanyBrandingPanel() {
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
+    setSaving(true);
     try {
       const fd = new FormData();
       fd.append("logo", file);
@@ -180,9 +203,12 @@ export function CompanyBrandingPanel() {
         body: fd,
       });
       setForm((prev) => ({ ...prev, logo_url: res.data.logo_url }));
-      setNotice(t.phase8.uploadLogo);
+      setNotice(t.settings.profilePhoto);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    } finally {
+      setSaving(false);
+      if (logoRef.current) logoRef.current.value = "";
     }
   };
 
@@ -201,9 +227,10 @@ export function CompanyBrandingPanel() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={form.logo_url} alt="Company Logo" className="h-9 w-9 rounded-lg object-contain border border-slate-200" />
           )}
-          <input ref={logoRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+          <input ref={logoRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoUpload} className="hidden" />
           <button
             type="button"
+            disabled={saving}
             onClick={() => logoRef.current?.click()}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
           >
@@ -226,8 +253,8 @@ export function CompanyBrandingPanel() {
       </div>
 
       <div className="flex justify-end">
-        <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
-          <FiSave className="w-4 h-4" /> {t.app.save}
+        <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold">
+          <FiSave className="w-4 h-4" /> {saving ? t.app.saving : t.app.save}
         </button>
       </div>
     </form>

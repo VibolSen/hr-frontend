@@ -540,14 +540,29 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <main id="main-content" className="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto">
-          {user.must_change_password && (
-            <div className="mb-5 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs sm:text-sm text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3">
-              <span>{t.userMgmt.tempPasswordBanner}</span>
+          {(user.must_change_password || user.password_expired) && (
+            <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs sm:text-sm text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3">
+              <span>
+                {user.password_expired
+                  ? t.securityPolicy.passwordExpiredBanner
+                  : t.userMgmt.tempPasswordBanner}
+              </span>
               <Link
                 href="/settings?tab=security"
                 className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0"
               >
                 {t.settings.changePassword} →
+              </Link>
+            </div>
+          )}
+          {user.mfa_setup_required && (
+            <div className="mb-4 p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 text-xs sm:text-sm text-indigo-800 dark:text-indigo-200 flex flex-wrap items-center justify-between gap-3">
+              <span>{t.securityPolicy.mfaRequiredBanner}</span>
+              <Link
+                href="/settings?tab=security"
+                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0"
+              >
+                {t.auth.setupMfa} →
               </Link>
             </div>
           )}

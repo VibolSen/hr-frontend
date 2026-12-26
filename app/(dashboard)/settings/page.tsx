@@ -9,6 +9,7 @@ import {
   FiGlobe,
   FiHome,
   FiKey,
+  FiLock,
   FiMonitor,
   FiMoon,
   FiPlus,
@@ -25,9 +26,9 @@ import { useLocale } from "@/components/LocaleProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 import { DependentsPanel } from "@/components/DependentsPanel";
-import { CompanyBrandingPanel, NotificationSettingsPanel } from "@/components/SettingsEnterprisePanels";
+import { CompanyBrandingPanel, NotificationSettingsPanel, SecurityPolicyPanel } from "@/components/SettingsEnterprisePanels";
 
-type SettingsTab = "profile" | "preferences" | "notifications" | "company" | "security" | "sessions";
+type SettingsTab = "profile" | "preferences" | "notifications" | "company" | "security_policy" | "security" | "sessions";
 
 interface SessionRow {
   id: number;
@@ -45,6 +46,7 @@ function SettingsContent() {
     tabParam === "preferences" ||
     tabParam === "notifications" ||
     tabParam === "company" ||
+    tabParam === "security_policy" ||
     tabParam === "security" ||
     tabParam === "sessions"
       ? tabParam
@@ -344,6 +346,7 @@ function SettingsContent() {
         { key: "preferences", label: t.settings.preferencesTab, icon: FiSliders },
         { key: "notifications", label: t.phase8.notificationsTab, icon: FiBell },
         { key: "company", label: t.phase8.companyTab, icon: FiHome, hidden: !canManageCompany },
+        { key: "security_policy", label: t.securityPolicy.tabTitle, icon: FiLock, hidden: !canManageCompany },
         { key: "security", label: t.settings.securityTab, icon: FiShield },
         { key: "sessions", label: t.settings.sessionsTab, icon: FiMonitor, badge: sessions.length },
       ]}
@@ -743,6 +746,9 @@ function SettingsContent() {
 
       {/* TAB: COMPANY & BRANDING */}
       {tab === "company" && canManageCompany && <CompanyBrandingPanel />}
+
+      {/* TAB: ORGANIZATION SECURITY POLICY */}
+      {tab === "security_policy" && canManageCompany && <SecurityPolicyPanel />}
 
       {/* TAB 3: PASSWORD & MFA */}
       {tab === "security" && (

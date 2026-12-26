@@ -556,6 +556,26 @@ export const en = {
     never: "Never",
     tempPasswordBanner: "Your password was reset by an administrator. Please update it in Settings → Password & MFA.",
   },
+  securityPolicy: {
+    tabTitle: "Security Policy",
+    title: "Organization Security Policy",
+    subtitle: "Policies configured here are enforced dynamically across login, password changes, MFA, and sessions.",
+    minPasswordLength: "Minimum Password Length",
+    requireUppercase: "Require Uppercase & Lowercase",
+    requireNumbers: "Require Numbers (0-9)",
+    requireSymbols: "Require Symbols (!@#$)",
+    passwordExpiryDays: "Password Expiry (Days, 0 = Never)",
+    mfaEnforcement: "MFA Enforcement",
+    mfaOptional: "Optional (User Choice)",
+    mfaAdminsOnly: "Required for Admins & HR",
+    mfaAllUsers: "Required for All Users",
+    maxLoginAttempts: "Max Failed Login Attempts",
+    lockoutMinutes: "Account Lockout Duration (Minutes)",
+    sessionLifetime: "Session Lifetime (Minutes)",
+    savePolicy: "Save Security Policy",
+    mfaRequiredBanner: "Your organization requires Two-Factor Authentication (MFA). Please enable MFA now.",
+    passwordExpiredBanner: "Your password has expired under company security policy. Please set a new password.",
+  },
 } as const;
 
 export type TranslationDict = typeof en;

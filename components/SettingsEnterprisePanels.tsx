@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FiBell, FiCamera, FiCheckCircle, FiHome, FiSave } from "react-icons/fi";
+import { FiBell, FiCamera, FiCheckCircle, FiHome, FiLock, FiSave } from "react-icons/fi";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -255,6 +255,195 @@ export function CompanyBrandingPanel() {
       <div className="flex justify-end">
         <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold">
           <FiSave className="w-4 h-4" /> {saving ? t.app.saving : t.app.save}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function SecurityPolicyPanel() {
+  const { t } = useLocale();
+  const [policy, setPolicy] = useState({
+    min_password_length: 8,
+    require_uppercase: false,
+    require_numbers: false,
+    require_symbols: false,
+    password_expiry_days: 0,
+    mfa_enforcement: "optional",
+    max_login_attempts: 5,
+    lockout_minutes: 15,
+    session_lifetime_minutes: 1440,
+  });
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      apiRequest<{ data: typeof policy }>("/v1/settings/security-policy")
+        .then((res) => setPolicy(res.data))
+        .catch(() => {});
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    setSaving(true);
+    try {
+      const res = await apiRequest<{ message: string; data: typeof policy }>(
+        "/v1/settings/security-policy",
+        {
+          method: "PUT",
+          body: JSON.stringify(policy),
+        }
+      );
+      setPolicy(res.data);
+      setNotice(res.message);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSave}
+      className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5"
+    >
+      <div>
+        <div className="flex items-center gap-2 font-bold text-base">
+          <FiLock className="w-5 h-5 text-blue-600" />
+          <h2>{t.securityPolicy.title}</h2>
+        </div>
+        <p className="text-xs text-slate-500 mt-1">{t.securityPolicy.subtitle}</p>
+      </div>
+
+      {notice && (
+        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+          <FiCheckCircle className="w-4 h-4 shrink-0" /> {notice}
+        </div>
+      )}
+      {error && (
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-xs text-red-700 dark:text-red-300">
+          {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+            {t.securityPolicy.minPasswordLength}
+          </label>
+          <input
+            type="number"
+            min={6}
+            max={32}
+            value={policy.min_password_length}
+            onChange={(e) => setPolicy({ ...policy, min_password_length: Number(e.target.value) })}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+            {t.securityPolicy.passwordExpiryDays}
+          </label>
+          <input
+            type="number"
+            min={0}
+            max={365}
+            value={policy.password_expiry_days}
+            onChange={(e) => setPolicy({ ...policy, password_expiry_days: Number(e.target.value) })}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+            {t.securityPolicy.mfaEnforcement}
+          </label>
+          <select
+            value={policy.mfa_enforcement}
+            onChange={(e) => setPolicy({ ...policy, mfa_enforcement: e.target.value })}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+          >
+            <option value="optional">{t.securityPolicy.mfaOptional}</option>
+            <option value="admins_only">{t.securityPolicy.mfaAdminsOnly}</option>
+            <option value="all_users">{t.securityPolicy.mfaAllUsers}</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+            {t.securityPolicy.sessionLifetime}
+          </label>
+          <input
+            type="number"
+            min={15}
+            max={43200}
+            value={policy.session_lifetime_minutes}
+            onChange={(e) => setPolicy({ ...policy, session_lifetime_minutes: Number(e.target.value) })}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+            {t.securityPolicy.maxLoginAttempts}
+          </label>
+          <input
+            type="number"
+            min={1}
+            max={20}
+            value={policy.max_login_attempts}
+            onChange={(e) => setPolicy({ ...policy, max_login_attempts: Number(e.target.value) })}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+            {t.securityPolicy.lockoutMinutes}
+          </label>
+          <input
+            type="number"
+            min={1}
+            max={1440}
+            value={policy.lockout_minutes}
+            onChange={(e) => setPolicy({ ...policy, lockout_minutes: Number(e.target.value) })}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {([
+          ["require_uppercase", t.securityPolicy.requireUppercase],
+          ["require_numbers", t.securityPolicy.requireNumbers],
+          ["require_symbols", t.securityPolicy.requireSymbols],
+        ] as const).map(([key, label]) => (
+          <label
+            key={key}
+            className="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs font-medium cursor-pointer"
+          >
+            <span>{label}</span>
+            <input
+              type="checkbox"
+              checked={policy[key]}
+              onChange={(e) => setPolicy({ ...policy, [key]: e.target.checked })}
+              className="h-4 w-4 accent-blue-600"
+            />
+          </label>
+        ))}
+      </div>
+
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold"
+        >
+          <FiSave className="w-4 h-4" />
+          {saving ? t.app.saving : t.securityPolicy.savePolicy}
         </button>
       </div>
     </form>

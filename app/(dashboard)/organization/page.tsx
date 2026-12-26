@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface OrgNode {
   id: number;
@@ -108,6 +109,7 @@ export default function OrganizationPage() {
   const [locForm, setLocForm] = useState({ code: "", name: "", city: "", country: "Cambodia" });
   const [ccForm, setCcForm] = useState({ code: "", name: "", annual_budget: "100000" });
   const [teamForm, setTeamForm] = useState({ code: "", name: "", department_id: "" });
+  const [openModal, setOpenModal] = useState<null | "department" | "team" | "location" | "cost_center">(null);
 
   const loadAll = async () => {
     const [chart, d, tm, l, c] = await Promise.all([
@@ -141,6 +143,7 @@ export default function OrganizationPage() {
       }),
     });
     setDeptForm({ code: "", name: "", description: "", location_id: "" });
+    setOpenModal(null);
     await loadAll();
   };
 
@@ -151,6 +154,7 @@ export default function OrganizationPage() {
       body: JSON.stringify(locForm),
     });
     setLocForm({ code: "", name: "", city: "", country: "Cambodia" });
+    setOpenModal(null);
     await loadAll();
   };
 
@@ -161,6 +165,7 @@ export default function OrganizationPage() {
       body: JSON.stringify({ ...ccForm, annual_budget: Number(ccForm.annual_budget) }),
     });
     setCcForm({ code: "", name: "", annual_budget: "100000" });
+    setOpenModal(null);
     await loadAll();
   };
 
@@ -171,6 +176,7 @@ export default function OrganizationPage() {
       body: JSON.stringify({ ...teamForm, department_id: Number(teamForm.department_id) }),
     });
     setTeamForm({ code: "", name: "", department_id: "" });
+    setOpenModal(null);
     await loadAll();
   };
 
@@ -209,18 +215,15 @@ export default function OrganizationPage() {
       {tab === "departments" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={createDepartment} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder={t.org.code} value={deptForm.code} onChange={(e) => setDeptForm({ ...deptForm, code: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required placeholder={t.org.name} value={deptForm.name} onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <select value={deptForm.location_id} onChange={(e) => setDeptForm({ ...deptForm, location_id: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="">{t.org.locations}</option>
-                {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-              </select>
-              <input placeholder={t.rbac.description} value={deptForm.description} onChange={(e) => setDeptForm({ ...deptForm, description: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenModal("department")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
                 <FiPlus className="w-4 h-4" /> {t.org.addDepartment}
               </button>
-            </form>
+            </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {departments.map((d) => (
@@ -255,17 +258,15 @@ export default function OrganizationPage() {
       {tab === "teams" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={createTeam} className="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder={t.org.code} value={teamForm.code} onChange={(e) => setTeamForm({ ...teamForm, code: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required placeholder={t.org.name} value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <select required value={teamForm.department_id} onChange={(e) => setTeamForm({ ...teamForm, department_id: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="">{t.org.departments}</option>
-                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
-              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenModal("team")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
                 <FiPlus className="w-4 h-4" /> {t.org.addTeam}
               </button>
-            </form>
+            </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {teams.map((tm) => (
@@ -296,15 +297,15 @@ export default function OrganizationPage() {
       {tab === "locations" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={createLocation} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder={t.org.code} value={locForm.code} onChange={(e) => setLocForm({ ...locForm, code: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required placeholder={t.org.name} value={locForm.name} onChange={(e) => setLocForm({ ...locForm, name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input placeholder={t.org.city} value={locForm.city} onChange={(e) => setLocForm({ ...locForm, city: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input placeholder={t.org.country} value={locForm.country} onChange={(e) => setLocForm({ ...locForm, country: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenModal("location")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
                 <FiPlus className="w-4 h-4" /> {t.org.addLocation}
               </button>
-            </form>
+            </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {locations.map((l) => (
@@ -335,14 +336,15 @@ export default function OrganizationPage() {
       {tab === "cost_centers" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={createCostCenter} className="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder={t.org.code} value={ccForm.code} onChange={(e) => setCcForm({ ...ccForm, code: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required placeholder={t.org.name} value={ccForm.name} onChange={(e) => setCcForm({ ...ccForm, name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required type="number" placeholder={t.org.budget} value={ccForm.annual_budget} onChange={(e) => setCcForm({ ...ccForm, annual_budget: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenModal("cost_center")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
                 <FiPlus className="w-4 h-4" /> {t.org.addCostCenter}
               </button>
-            </form>
+            </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {costCenters.map((cc) => (
@@ -371,6 +373,62 @@ export default function OrganizationPage() {
           </div>
         </div>
       )}
+
+      <Modal open={openModal === "department"} onClose={() => setOpenModal(null)} title={t.org.addDepartment} maxWidth="md">
+        <form onSubmit={createDepartment} className="space-y-3">
+          <input required placeholder={t.org.code} value={deptForm.code} onChange={(e) => setDeptForm({ ...deptForm, code: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required placeholder={t.org.name} value={deptForm.name} onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <select value={deptForm.location_id} onChange={(e) => setDeptForm({ ...deptForm, location_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="">{t.org.locations}</option>
+            {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <input placeholder={t.rbac.description} value={deptForm.description} onChange={(e) => setDeptForm({ ...deptForm, description: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "team"} onClose={() => setOpenModal(null)} title={t.org.addTeam} maxWidth="md">
+        <form onSubmit={createTeam} className="space-y-3">
+          <input required placeholder={t.org.code} value={teamForm.code} onChange={(e) => setTeamForm({ ...teamForm, code: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required placeholder={t.org.name} value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <select required value={teamForm.department_id} onChange={(e) => setTeamForm({ ...teamForm, department_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="">{t.org.departments}</option>
+            {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "location"} onClose={() => setOpenModal(null)} title={t.org.addLocation} maxWidth="md">
+        <form onSubmit={createLocation} className="space-y-3">
+          <input required placeholder={t.org.code} value={locForm.code} onChange={(e) => setLocForm({ ...locForm, code: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required placeholder={t.org.name} value={locForm.name} onChange={(e) => setLocForm({ ...locForm, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input placeholder={t.org.city} value={locForm.city} onChange={(e) => setLocForm({ ...locForm, city: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input placeholder={t.org.country} value={locForm.country} onChange={(e) => setLocForm({ ...locForm, country: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "cost_center"} onClose={() => setOpenModal(null)} title={t.org.addCostCenter} maxWidth="md">
+        <form onSubmit={createCostCenter} className="space-y-3">
+          <input required placeholder={t.org.code} value={ccForm.code} onChange={(e) => setCcForm({ ...ccForm, code: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required placeholder={t.org.name} value={ccForm.name} onChange={(e) => setCcForm({ ...ccForm, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required type="number" placeholder={t.org.budget} value={ccForm.annual_budget} onChange={(e) => setCcForm({ ...ccForm, annual_budget: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
     </SubSidebarLayout>
   );
 }

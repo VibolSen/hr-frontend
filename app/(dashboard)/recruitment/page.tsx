@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface Overview {
   requisitions: { id: number; req_code: string; title: string; headcount: number; status: string }[];
@@ -44,6 +45,7 @@ export default function RecruitmentPage() {
   const [candForm, setCandForm] = useState({ full_name: "", email: "", source: "linkedin", job_posting_id: "" });
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [openModal, setOpenModal] = useState<null | "candidate" | "requisition" | "referral">(null);
 
   const load = async () => {
     try {
@@ -80,6 +82,7 @@ export default function RecruitmentPage() {
     });
     setNotice(res.message);
     setReqTitle("");
+    setOpenModal(null);
     await load();
   };
 
@@ -110,6 +113,7 @@ export default function RecruitmentPage() {
     });
     setNotice(res.message);
     setCandForm((p) => ({ ...p, full_name: "", email: "" }));
+    setOpenModal(null);
     await load();
   };
 
@@ -143,6 +147,7 @@ export default function RecruitmentPage() {
     });
     setNotice(res.message);
     setRefForm({ candidate_name: "", candidate_email: "", referral_type: "employee", agency_name: "", bonus_amount: "250" });
+    setOpenModal(null);
     await load();
   };
 
@@ -178,22 +183,15 @@ export default function RecruitmentPage() {
       {tab === "pipeline" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={addCandidate} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder={t.auth.fullName} value={candForm.full_name} onChange={(e) => setCandForm({ ...candForm, full_name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required type="email" placeholder={t.auth.email} value={candForm.email} onChange={(e) => setCandForm({ ...candForm, email: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <select value={candForm.source} onChange={(e) => setCandForm({ ...candForm, source: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="linkedin">LinkedIn</option>
-                <option value="career_page">Career Page</option>
-                <option value="referral">Referral</option>
-                <option value="job_board">Job Board</option>
-              </select>
-              <select value={candForm.job_posting_id} onChange={(e) => setCandForm({ ...candForm, job_posting_id: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                {data.postings.map((p) => <option key={p.id} value={p.id}>{pickText(p.title_en, p.title_km)}</option>)}
-              </select>
-              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenModal("candidate")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
                 <FiPlus className="w-4 h-4" /> {t.recruitment.addCandidate}
               </button>
-            </form>
+            </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
@@ -239,10 +237,15 @@ export default function RecruitmentPage() {
       {tab === "requisitions" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={createReq} className="flex gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder={t.recruitment.newRequisition} value={reqTitle} onChange={(e) => setReqTitle(e.target.value)} className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">{t.app.create}</button>
-            </form>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenModal("requisition")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
+                <FiPlus className="w-4 h-4" /> {t.recruitment.newRequisition}
+              </button>
+            </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {data.requisitions.map((r) => (
@@ -325,18 +328,15 @@ export default function RecruitmentPage() {
 
       {tab === "referrals" && (
         <div className="space-y-4">
-          <form onSubmit={submitReferral} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <input required placeholder={t.auth.fullName} value={refForm.candidate_name} onChange={(e) => setRefForm({ ...refForm, candidate_name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input required type="email" placeholder={t.auth.email} value={refForm.candidate_email} onChange={(e) => setRefForm({ ...refForm, candidate_email: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <select value={refForm.referral_type} onChange={(e) => setRefForm({ ...refForm, referral_type: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-              <option value="employee">{t.phase7.referralTypeEmployee}</option>
-              <option value="agency">{t.phase7.referralTypeAgency}</option>
-            </select>
-            <input placeholder="Agency / Bonus ($)" value={refForm.agency_name} onChange={(e) => setRefForm({ ...refForm, agency_name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
-              {t.phase7.submitReferral}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setOpenModal("referral")}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+            >
+              <FiPlus className="w-4 h-4" /> {t.phase7.submitReferral}
             </button>
-          </form>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {referrals.map((rf) => (
               <div key={rf.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center">
@@ -352,6 +352,51 @@ export default function RecruitmentPage() {
           </div>
         </div>
       )}
+      <Modal open={openModal === "candidate"} onClose={() => setOpenModal(null)} title={t.recruitment.addCandidate} maxWidth="md">
+        <form onSubmit={addCandidate} className="space-y-3">
+          <input required placeholder={t.auth.fullName} value={candForm.full_name} onChange={(e) => setCandForm({ ...candForm, full_name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required type="email" placeholder={t.auth.email} value={candForm.email} onChange={(e) => setCandForm({ ...candForm, email: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <select value={candForm.source} onChange={(e) => setCandForm({ ...candForm, source: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="linkedin">LinkedIn</option>
+            <option value="career_page">Career Page</option>
+            <option value="referral">Referral</option>
+            <option value="job_board">Job Board</option>
+          </select>
+          <select value={candForm.job_posting_id} onChange={(e) => setCandForm({ ...candForm, job_posting_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            {data.postings.map((p) => <option key={p.id} value={p.id}>{pickText(p.title_en, p.title_km)}</option>)}
+          </select>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "requisition"} onClose={() => setOpenModal(null)} title={t.recruitment.newRequisition} maxWidth="md">
+        <form onSubmit={createReq} className="space-y-3">
+          <input required placeholder={t.recruitment.newRequisition} value={reqTitle} onChange={(e) => setReqTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.create}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "referral"} onClose={() => setOpenModal(null)} title={t.phase7.submitReferral} maxWidth="md">
+        <form onSubmit={submitReferral} className="space-y-3">
+          <input required placeholder={t.auth.fullName} value={refForm.candidate_name} onChange={(e) => setRefForm({ ...refForm, candidate_name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required type="email" placeholder={t.auth.email} value={refForm.candidate_email} onChange={(e) => setRefForm({ ...refForm, candidate_email: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <select value={refForm.referral_type} onChange={(e) => setRefForm({ ...refForm, referral_type: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="employee">{t.phase7.referralTypeEmployee}</option>
+            <option value="agency">{t.phase7.referralTypeAgency}</option>
+          </select>
+          <input placeholder="Agency / Bonus ($)" value={refForm.agency_name} onChange={(e) => setRefForm({ ...refForm, agency_name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
     </SubSidebarLayout>
   );
 }

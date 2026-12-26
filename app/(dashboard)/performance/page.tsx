@@ -5,6 +5,7 @@ import { FiAward, FiPlus, FiTarget, FiTrendingUp } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface PerfOverview {
   goals: { id: number; framework: string; title_en: string; title_km?: string; progress_percent: number; status: string; employee?: { full_name: string } }[];
@@ -20,6 +21,7 @@ export default function PerformancePage() {
   const [tab, setTab] = useState<"goals" | "reviews" | "succession">("goals");
   const [data, setData] = useState<PerfOverview | null>(null);
   const [goalTitle, setGoalTitle] = useState("");
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -49,6 +51,7 @@ export default function PerformancePage() {
     });
     setNotice(res.message);
     setGoalTitle("");
+    setGoalModalOpen(false);
     await load();
   };
 
@@ -80,12 +83,15 @@ export default function PerformancePage() {
 
       {tab === "goals" && (
         <div className="space-y-4">
-          <form onSubmit={addGoal} className="flex gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <input required placeholder={t.performance.addGoal} value={goalTitle} onChange={(e) => setGoalTitle(e.target.value)} className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
-              <FiPlus className="w-4 h-4" /> {t.app.create}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setGoalModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+            >
+              <FiPlus className="w-4 h-4" /> {t.performance.addGoal}
             </button>
-          </form>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {data.goals.map((g) => (
@@ -147,6 +153,15 @@ export default function PerformancePage() {
           )}
         </div>
       )}
+      <Modal open={goalModalOpen} onClose={() => setGoalModalOpen(false)} title={t.performance.addGoal} maxWidth="md">
+        <form onSubmit={addGoal} className="space-y-3">
+          <input required placeholder={t.performance.addGoal} value={goalTitle} onChange={(e) => setGoalTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setGoalModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.create}</button>
+          </div>
+        </form>
+      </Modal>
     </SubSidebarLayout>
   );
 }

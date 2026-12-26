@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface DocRow {
   id: number;
@@ -49,6 +50,7 @@ export default function DocumentsPage() {
 
   const [docForm, setDocForm] = useState({ title_en: "", title_km: "", category: "policy", expiry_date: "" });
   const [file, setFile] = useState<File | null>(null);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
 
   const loadAll = async () => {
     const [d, tp, sg] = await Promise.all([
@@ -81,6 +83,7 @@ export default function DocumentsPage() {
     setNotice(res.message);
     setDocForm({ title_en: "", title_km: "", category: "policy", expiry_date: "" });
     setFile(null);
+    setUploadModalOpen(false);
     await loadAll();
   };
 
@@ -111,21 +114,15 @@ export default function DocumentsPage() {
       {tab === "repo" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={uploadDoc} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder="Title (EN)" value={docForm.title_en} onChange={(e) => setDocForm({ ...docForm, title_en: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input placeholder="Title (ខ្មែរ)" value={docForm.title_km} onChange={(e) => setDocForm({ ...docForm, title_km: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <select value={docForm.category} onChange={(e) => setDocForm({ ...docForm, category: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="policy">Policy</option>
-                <option value="contract">Contract</option>
-                <option value="letter">Letter</option>
-                <option value="compliance">Compliance</option>
-                <option value="certificate">Certificate</option>
-              </select>
-              <input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-xs py-1.5" />
-              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setUploadModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
                 <FiUpload className="w-4 h-4" /> {t.documents.uploadDocument}
               </button>
-            </form>
+            </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {docs.map((d) => (
@@ -176,6 +173,24 @@ export default function DocumentsPage() {
           ))}
         </div>
       )}
+      <Modal open={uploadModalOpen} onClose={() => setUploadModalOpen(false)} title={t.documents.uploadDocument} maxWidth="md">
+        <form onSubmit={uploadDoc} className="space-y-3">
+          <input required placeholder="Title (EN)" value={docForm.title_en} onChange={(e) => setDocForm({ ...docForm, title_en: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input placeholder="Title (ខ្មែរ)" value={docForm.title_km} onChange={(e) => setDocForm({ ...docForm, title_km: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <select value={docForm.category} onChange={(e) => setDocForm({ ...docForm, category: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="policy">Policy</option>
+            <option value="contract">Contract</option>
+            <option value="letter">Letter</option>
+            <option value="compliance">Compliance</option>
+            <option value="certificate">Certificate</option>
+          </select>
+          <input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full text-xs py-1.5" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setUploadModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.documents.uploadDocument}</button>
+          </div>
+        </form>
+      </Modal>
     </SubSidebarLayout>
   );
 }

@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface Permission {
   id: number;
@@ -90,6 +91,7 @@ export default function RolesPage() {
   const [selectedPermIds, setSelectedPermIds] = useState<number[]>([]);
   const [newRoleName, setNewRoleName] = useState("");
   const [newRoleDesc, setNewRoleDesc] = useState("");
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -142,14 +144,20 @@ export default function RolesPage() {
 
   const createRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await apiRequest<{ message: string }>("/v1/rbac/roles", {
-      method: "POST",
-      body: JSON.stringify({ name: newRoleName, description: newRoleDesc }),
-    });
-    setNotice(res.message);
-    setNewRoleName("");
-    setNewRoleDesc("");
-    await loadAll();
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>("/v1/rbac/roles", {
+        method: "POST",
+        body: JSON.stringify({ name: newRoleName, description: newRoleDesc }),
+      });
+      setNotice(res.message);
+      setNewRoleName("");
+      setNewRoleDesc("");
+      setRoleModalOpen(false);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const assignRole = async (userId: number, roleId: number) => {
@@ -377,32 +385,52 @@ export default function RolesPage() {
               ))}
             </div>
 
-            <form
-              onSubmit={createRole}
-              className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+            <button
+              type="button"
+              onClick={() => setRoleModalOpen(true)}
+              className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
             >
-              <h3 className="font-semibold text-sm">{t.rbac.createRole}</h3>
-              <input
-                required
-                placeholder={t.rbac.roleName}
-                value={newRoleName}
-                onChange={(e) => setNewRoleName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-              />
-              <input
-                placeholder={t.rbac.description}
-                value={newRoleDesc}
-                onChange={(e) => setNewRoleDesc(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-              />
-              <button
-                type="submit"
-                className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold"
-              >
-                <FiPlus className="w-4 h-4" />
-                {t.app.create}
-              </button>
-            </form>
+              <FiPlus className="w-4 h-4" />
+              {t.rbac.createRole}
+            </button>
+
+            <Modal
+              open={roleModalOpen}
+              onClose={() => setRoleModalOpen(false)}
+              title={t.rbac.createRole}
+              maxWidth="md"
+            >
+              <form onSubmit={createRole} className="space-y-3">
+                <input
+                  required
+                  placeholder={t.rbac.roleName}
+                  value={newRoleName}
+                  onChange={(e) => setNewRoleName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                />
+                <input
+                  placeholder={t.rbac.description}
+                  value={newRoleDesc}
+                  onChange={(e) => setNewRoleDesc(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                />
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setRoleModalOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm"
+                  >
+                    {t.app.cancel}
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+                  >
+                    {t.app.create}
+                  </button>
+                </div>
+              </form>
+            </Modal>
           </div>
 
           <div className="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">

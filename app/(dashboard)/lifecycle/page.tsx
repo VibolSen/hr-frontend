@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiCheckSquare, FiClock, FiRefreshCw, FiSquare, FiUserCheck, FiUserMinus } from "react-icons/fi";
+import { FiCheckSquare, FiClock, FiPlus, FiRefreshCw, FiSquare, FiUserCheck, FiUserMinus } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface OnboardingCaseRow {
   id: number;
@@ -52,6 +53,7 @@ export default function LifecyclePage() {
   const [onbEmpId, setOnbEmpId] = useState("");
   const [offForm, setOffForm] = useState({ employee_id: "", last_working_day: "2026-12-31", reason: "resignation", final_settlement_amount: "1000" });
   const [notice, setNotice] = useState<string | null>(null);
+  const [openModal, setOpenModal] = useState<null | "onboarding" | "offboarding">(null);
 
   const loadAll = async () => {
     const [pre, onb, off, emps] = await Promise.all([
@@ -88,6 +90,7 @@ export default function LifecyclePage() {
     });
     setNotice(res.message);
     setOnbEmpId("");
+    setOpenModal(null);
     await loadAll();
   };
 
@@ -107,6 +110,7 @@ export default function LifecyclePage() {
       }),
     });
     setNotice(res.message);
+    setOpenModal(null);
     await loadAll();
   };
 
@@ -230,13 +234,15 @@ export default function LifecyclePage() {
       {tab === "onboarding" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={startOnboarding} className="flex flex-wrap gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <select required value={onbEmpId} onChange={(e) => setOnbEmpId(e.target.value)} className="flex-1 min-w-[220px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="">Select Employee</option>
-                {employees.map((e) => <option key={e.id} value={e.id}>{e.employee_code} — {e.full_name}</option>)}
-              </select>
-              <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">{t.lifecycle.startOnboarding}</button>
-            </form>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenModal("onboarding")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
+                <FiPlus className="w-4 h-4" /> {t.lifecycle.startOnboarding}
+              </button>
+            </div>
           )}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {onboardingCases.map((c) => (
@@ -267,21 +273,15 @@ export default function LifecyclePage() {
       {tab === "offboarding" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={startOffboarding} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <select required value={offForm.employee_id} onChange={(e) => setOffForm({ ...offForm, employee_id: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="">Select Employee</option>
-                {employees.map((e) => <option key={e.id} value={e.id}>{e.employee_code} — {e.full_name}</option>)}
-              </select>
-              <input required type="date" value={offForm.last_working_day} onChange={(e) => setOffForm({ ...offForm, last_working_day: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <select value={offForm.reason} onChange={(e) => setOffForm({ ...offForm, reason: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="resignation">Resignation</option>
-                <option value="contract_end">Contract End</option>
-                <option value="retirement">Retirement</option>
-                <option value="termination">Termination</option>
-              </select>
-              <input type="number" placeholder={t.lifecycle.settlement} value={offForm.final_settlement_amount} onChange={(e) => setOffForm({ ...offForm, final_settlement_amount: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">{t.lifecycle.startOffboarding}</button>
-            </form>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenModal("offboarding")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
+                <FiPlus className="w-4 h-4" /> {t.lifecycle.startOffboarding}
+              </button>
+            </div>
           )}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {offboardingCases.map((c) => (
@@ -312,6 +312,39 @@ export default function LifecyclePage() {
           </div>
         </div>
       )}
+      <Modal open={openModal === "onboarding"} onClose={() => setOpenModal(null)} title={t.lifecycle.startOnboarding} maxWidth="md">
+        <form onSubmit={startOnboarding} className="space-y-3">
+          <select required value={onbEmpId} onChange={(e) => setOnbEmpId(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="">Select Employee</option>
+            {employees.map((e) => <option key={e.id} value={e.id}>{e.employee_code} — {e.full_name}</option>)}
+          </select>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.lifecycle.startOnboarding}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "offboarding"} onClose={() => setOpenModal(null)} title={t.lifecycle.startOffboarding} maxWidth="md">
+        <form onSubmit={startOffboarding} className="space-y-3">
+          <select required value={offForm.employee_id} onChange={(e) => setOffForm({ ...offForm, employee_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="">Select Employee</option>
+            {employees.map((e) => <option key={e.id} value={e.id}>{e.employee_code} — {e.full_name}</option>)}
+          </select>
+          <input required type="date" value={offForm.last_working_day} onChange={(e) => setOffForm({ ...offForm, last_working_day: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <select value={offForm.reason} onChange={(e) => setOffForm({ ...offForm, reason: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="resignation">Resignation</option>
+            <option value="contract_end">Contract End</option>
+            <option value="retirement">Retirement</option>
+            <option value="termination">Termination</option>
+          </select>
+          <input type="number" placeholder={t.lifecycle.settlement} value={offForm.final_settlement_amount} onChange={(e) => setOffForm({ ...offForm, final_settlement_amount: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.lifecycle.startOffboarding}</button>
+          </div>
+        </form>
+      </Modal>
     </SubSidebarLayout>
   );
 }

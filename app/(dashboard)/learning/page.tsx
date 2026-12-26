@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface LearningOverview {
   courses: { id: number; code: string; title_en: string; title_km?: string; provider: string; duration_hours: number; cost: string }[];
@@ -22,6 +23,7 @@ export default function LearningPage() {
   const [tab, setTab] = useState<"catalog" | "skills" | "budgets">("catalog");
   const [data, setData] = useState<LearningOverview | null>(null);
   const [courseForm, setCourseForm] = useState({ code: "", title_en: "", title_km: "", duration_hours: "4", cost: "0" });
+  const [courseModalOpen, setCourseModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -69,6 +71,7 @@ export default function LearningPage() {
     });
     setNotice(res.message);
     setCourseForm({ code: "", title_en: "", title_km: "", duration_hours: "4", cost: "0" });
+    setCourseModalOpen(false);
     await load();
   };
 
@@ -98,15 +101,15 @@ export default function LearningPage() {
       {tab === "catalog" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={createCourse} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder={t.org.code} value={courseForm.code} onChange={(e) => setCourseForm({ ...courseForm, code: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required placeholder="Title (EN)" value={courseForm.title_en} onChange={(e) => setCourseForm({ ...courseForm, title_en: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input placeholder="Title (ខ្មែរ)" value={courseForm.title_km} onChange={(e) => setCourseForm({ ...courseForm, title_km: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input type="number" min={1} placeholder="Hours" value={courseForm.duration_hours} onChange={(e) => setCourseForm({ ...courseForm, duration_hours: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setCourseModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
                 <FiPlus className="w-4 h-4" /> {t.app.create}
               </button>
-            </form>
+            </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {data.courses.map((c) => {
@@ -189,6 +192,18 @@ export default function LearningPage() {
           ))}
         </div>
       )}
+      <Modal open={courseModalOpen} onClose={() => setCourseModalOpen(false)} title={t.learning.catalogTab} maxWidth="md">
+        <form onSubmit={createCourse} className="space-y-3">
+          <input required placeholder={t.org.code} value={courseForm.code} onChange={(e) => setCourseForm({ ...courseForm, code: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required placeholder="Title (EN)" value={courseForm.title_en} onChange={(e) => setCourseForm({ ...courseForm, title_en: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input placeholder="Title (ខ្មែរ)" value={courseForm.title_km} onChange={(e) => setCourseForm({ ...courseForm, title_km: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input type="number" min={1} placeholder="Hours" value={courseForm.duration_hours} onChange={(e) => setCourseForm({ ...courseForm, duration_hours: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setCourseModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.create}</button>
+          </div>
+        </form>
+      </Modal>
     </SubSidebarLayout>
   );
 }

@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface LeaveTypeRow {
   id: number;
@@ -63,6 +64,7 @@ export default function LeavePage() {
   });
 
   const [holidayForm, setHolidayForm] = useState({ name_en: "", name_km: "", holiday_date: "" });
+  const [openModal, setOpenModal] = useState<null | "leave" | "holiday">(null);
 
   const loadAll = async () => {
     const now = new Date();
@@ -105,6 +107,7 @@ export default function LeavePage() {
       });
       setNotice(res.message);
       setReqForm((prev) => ({ ...prev, reason: "" }));
+      setOpenModal(null);
       await loadAll();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to submit leave");
@@ -131,12 +134,18 @@ export default function LeavePage() {
 
   const addHoliday = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiRequest("/v1/leave/holidays", {
-      method: "POST",
-      body: JSON.stringify(holidayForm),
-    });
-    setHolidayForm({ name_en: "", name_km: "", holiday_date: "" });
-    await loadAll();
+    setError(null);
+    try {
+      await apiRequest("/v1/leave/holidays", {
+        method: "POST",
+        body: JSON.stringify(holidayForm),
+      });
+      setHolidayForm({ name_en: "", name_km: "", holiday_date: "" });
+      setOpenModal(null);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const deleteHoliday = async (id: number) => {
@@ -149,15 +158,25 @@ export default function LeavePage() {
       title={t.leave.title}
       subtitle={t.leave.subtitle}
       actions={
-        canManage ? (
+        <>
           <button
-            onClick={runAccrual}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
+            type="button"
+            onClick={() => setOpenModal("leave")}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
           >
-            <FiRefreshCw className="w-4 h-4" />
-            {t.leave.runAccrual}
+            <FiPlus className="w-4 h-4" />
+            {t.leave.requestLeave}
           </button>
-        ) : undefined
+          {canManage && (
+            <button
+              onClick={runAccrual}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
+            >
+              <FiRefreshCw className="w-4 h-4" />
+              {t.leave.runAccrual}
+            </button>
+          )}
+        </>
       }
       items={[
         { key: "requests", label: t.leave.requests, icon: FiList, badge: requests.length },
@@ -172,33 +191,7 @@ export default function LeavePage() {
       {error && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
       {tab === "requests" && (
-        <div className="space-y-6">
-          <form onSubmit={submitLeave} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-            <div>
-              <label className="block text-xs font-semibold mb-1">{t.leave.leaveType}</label>
-              <select value={reqForm.leave_type_id} onChange={(e) => setReqForm({ ...reqForm, leave_type_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                {types.map((lt) => (
-                  <option key={lt.id} value={lt.id}>{pickText(lt.name_en, lt.name_km)}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">{t.leave.startDate}</label>
-              <input type="date" required value={reqForm.start_date} onChange={(e) => setReqForm({ ...reqForm, start_date: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">{t.leave.endDate}</label>
-              <input type="date" required value={reqForm.end_date} onChange={(e) => setReqForm({ ...reqForm, end_date: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">{t.leave.reason}</label>
-              <input placeholder={t.leave.reason} value={reqForm.reason} onChange={(e) => setReqForm({ ...reqForm, reason: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            </div>
-            <button type="submit" className="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
-              <FiPlus className="w-4 h-4" /> {t.leave.requestLeave}
-            </button>
-          </form>
-
+        <div className="space-y-4">
           <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-left text-xs uppercase text-slate-500">
@@ -296,12 +289,15 @@ export default function LeavePage() {
       {tab === "holidays" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={addHoliday} className="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder="Holiday (EN)" value={holidayForm.name_en} onChange={(e) => setHolidayForm({ ...holidayForm, name_en: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input placeholder="Holiday (ខ្មែរ)" value={holidayForm.name_km} onChange={(e) => setHolidayForm({ ...holidayForm, name_km: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required type="date" value={holidayForm.holiday_date} onChange={(e) => setHolidayForm({ ...holidayForm, holiday_date: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">{t.leave.addHoliday}</button>
-            </form>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOpenModal("holiday")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
+                <FiPlus className="w-4 h-4" /> {t.leave.addHoliday}
+              </button>
+            </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {holidays.map((h) => (
@@ -325,6 +321,49 @@ export default function LeavePage() {
           </div>
         </div>
       )}
+
+      <Modal open={openModal === "leave"} onClose={() => setOpenModal(null)} title={t.leave.requestLeave} maxWidth="md">
+        <form onSubmit={submitLeave} className="space-y-3">
+          <div>
+            <label className="block text-xs font-semibold mb-1">{t.leave.leaveType}</label>
+            <select value={reqForm.leave_type_id} onChange={(e) => setReqForm({ ...reqForm, leave_type_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+              {types.map((lt) => (
+                <option key={lt.id} value={lt.id}>{pickText(lt.name_en, lt.name_km)}</option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">{t.leave.startDate}</label>
+              <input type="date" required value={reqForm.start_date} onChange={(e) => setReqForm({ ...reqForm, start_date: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">{t.leave.endDate}</label>
+              <input type="date" required value={reqForm.end_date} onChange={(e) => setReqForm({ ...reqForm, end_date: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">{t.leave.reason}</label>
+            <input placeholder={t.leave.reason} value={reqForm.reason} onChange={(e) => setReqForm({ ...reqForm, reason: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.leave.requestLeave}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "holiday"} onClose={() => setOpenModal(null)} title={t.leave.addHoliday} maxWidth="md">
+        <form onSubmit={addHoliday} className="space-y-3">
+          <input required placeholder="Holiday (EN)" value={holidayForm.name_en} onChange={(e) => setHolidayForm({ ...holidayForm, name_en: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input placeholder="Holiday (ខ្មែរ)" value={holidayForm.name_km} onChange={(e) => setHolidayForm({ ...holidayForm, name_km: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required type="date" value={holidayForm.holiday_date} onChange={(e) => setHolidayForm({ ...holidayForm, holiday_date: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
     </SubSidebarLayout>
   );
 }

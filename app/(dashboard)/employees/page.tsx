@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 import { Pagination } from "@/components/Pagination";
+import { Modal } from "@/components/Modal";
 
 interface EmployeeRow {
   id: number;
@@ -46,6 +47,7 @@ export default function EmployeesPage() {
   const [locations, setLocations] = useState<{ id: number; name: string }[]>([]);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [showCfModal, setShowCfModal] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -140,12 +142,18 @@ export default function EmployeesPage() {
 
   const handleCreateCustomField = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiRequest("/v1/custom-fields", {
-      method: "POST",
-      body: JSON.stringify(cfForm),
-    });
-    setCfForm({ field_key: "", label_en: "", label_km: "", field_type: "text" });
-    await loadData();
+    setError(null);
+    try {
+      await apiRequest("/v1/custom-fields", {
+        method: "POST",
+        body: JSON.stringify(cfForm),
+      });
+      setCfForm({ field_key: "", label_en: "", label_km: "", field_type: "text" });
+      setShowCfModal(false);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const parseCsvRows = () => {
@@ -215,7 +223,7 @@ export default function EmployeesPage() {
           </button>
           {canManage && (
             <button
-              onClick={() => setShowCreate((v) => !v)}
+              onClick={() => setShowCreate(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
             >
               <FiPlus className="w-4 h-4" />
@@ -235,33 +243,39 @@ export default function EmployeesPage() {
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
-      {showCreate && (
-        <form onSubmit={handleCreate} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <Modal
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        title={t.employees.addEmployee}
+        subtitle={t.employees.subtitle}
+        maxWidth="2xl"
+      >
+        <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <input required placeholder={t.employees.employeeCode} value={form.employee_code} onChange={(e) => setForm({ ...form, employee_code: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required type="email" placeholder={t.auth.email} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           <input required placeholder={t.employees.firstName} value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           <input required placeholder={t.employees.lastName} value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           <input placeholder={t.employees.khmerName} value={form.khmer_name} onChange={(e) => setForm({ ...form, khmer_name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-          <input required type="email" placeholder={t.auth.email} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           <input required placeholder={t.employees.jobTitle} value={form.job_title} onChange={(e) => setForm({ ...form, job_title: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           <input required type="date" value={form.hire_date} onChange={(e) => setForm({ ...form, hire_date: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           <select value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
             <option value="">{t.employees.department}</option>
             {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
-          <select value={form.location_id} onChange={(e) => setForm({ ...form, location_id: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+          <select value={form.location_id} onChange={(e) => setForm({ ...form, location_id: e.target.value })} className="md:col-span-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
             <option value="">{t.employees.location}</option>
             {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
-          <div className="md:col-span-3 flex justify-end gap-2">
+          <div className="md:col-span-2 flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
             <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">
               {t.app.cancel}
             </button>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
               {t.app.save}
             </button>
           </div>
         </form>
-      )}
+      </Modal>
 
       {tab === "list" && (
         <div className="space-y-4">
@@ -357,20 +371,44 @@ export default function EmployeesPage() {
       {tab === "custom_fields" && (
         <div className="space-y-4">
           {canManage && (
-            <form onSubmit={handleCreateCustomField} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder="field_key" value={cfForm.field_key} onChange={(e) => setCfForm({ ...cfForm, field_key: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required placeholder="Label (EN)" value={cfForm.label_en} onChange={(e) => setCfForm({ ...cfForm, label_en: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input placeholder="Label (ខ្មែរ)" value={cfForm.label_km} onChange={(e) => setCfForm({ ...cfForm, label_km: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <select value={cfForm.field_type} onChange={(e) => setCfForm({ ...cfForm, field_type: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowCfModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
+                <FiPlus className="w-4 h-4" />
+                {t.app.create}
+              </button>
+            </div>
+          )}
+          <Modal
+            open={showCfModal}
+            onClose={() => setShowCfModal(false)}
+            title={t.employees.customFields}
+            maxWidth="md"
+          >
+            <form onSubmit={handleCreateCustomField} className="space-y-3">
+              <input required placeholder="field_key" value={cfForm.field_key} onChange={(e) => setCfForm({ ...cfForm, field_key: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <input required placeholder="Label (EN)" value={cfForm.label_en} onChange={(e) => setCfForm({ ...cfForm, label_en: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <input placeholder="Label (ខ្មែរ)" value={cfForm.label_km} onChange={(e) => setCfForm({ ...cfForm, label_km: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <select value={cfForm.field_type} onChange={(e) => setCfForm({ ...cfForm, field_type: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
                 <option value="text">Text</option>
                 <option value="number">Number</option>
                 <option value="date">Date</option>
                 <option value="select">Select</option>
                 <option value="boolean">Boolean</option>
               </select>
-              <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">{t.app.create}</button>
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" onClick={() => setShowCfModal(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">
+                  {t.app.cancel}
+                </button>
+                <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+                  {t.app.create}
+                </button>
+              </div>
             </form>
-          )}
+          </Modal>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {customFields.map((cf) => (
               <div key={cf.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">

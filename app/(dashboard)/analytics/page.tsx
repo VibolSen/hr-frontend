@@ -5,6 +5,7 @@ import { FiBarChart2, FiPlay, FiPlus } from "react-icons/fi";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiRequest } from "@/lib/api";
 import { useLocale } from "@/components/LocaleProvider";
+import { Modal } from "@/components/Modal";
 
 interface AnalyticsData {
   kpis: {
@@ -31,6 +32,7 @@ export default function AnalyticsPage() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [reportName, setReportName] = useState("");
   const [dataset, setDataset] = useState("employees");
+  const [reportModalOpen, setReportModalOpen] = useState(false);
   const [reportPreview, setReportPreview] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -59,6 +61,7 @@ export default function AnalyticsPage() {
       body: JSON.stringify({ name: reportName, dataset, fields: ["employee_code", "first_name", "job_title"] }),
     });
     setReportName("");
+    setReportModalOpen(false);
     await load();
   };
 
@@ -138,19 +141,32 @@ export default function AnalyticsPage() {
 
       {/* Custom Report Builder */}
       <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-        <h2 className="font-bold text-sm">{t.analytics.reportsTab}</h2>
-        <form onSubmit={createReport} className="flex flex-wrap gap-3">
-          <input required placeholder="Report Name" value={reportName} onChange={(e) => setReportName(e.target.value)} className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-          <select value={dataset} onChange={(e) => setDataset(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-            <option value="employees">Employees</option>
-            <option value="leave_requests">Leave Requests</option>
-            <option value="attendance">Attendance</option>
-            <option value="payroll">Payroll</option>
-          </select>
-          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-bold text-sm">{t.analytics.reportsTab}</h2>
+          <button
+            type="button"
+            onClick={() => setReportModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+          >
             <FiPlus className="w-4 h-4" /> {t.analytics.createReport}
           </button>
-        </form>
+        </div>
+
+        <Modal open={reportModalOpen} onClose={() => setReportModalOpen(false)} title={t.analytics.createReport} maxWidth="md">
+          <form onSubmit={createReport} className="space-y-3">
+            <input required placeholder="Report Name" value={reportName} onChange={(e) => setReportName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <select value={dataset} onChange={(e) => setDataset(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+              <option value="employees">Employees</option>
+              <option value="leave_requests">Leave Requests</option>
+              <option value="attendance">Attendance</option>
+              <option value="payroll">Payroll</option>
+            </select>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button type="button" onClick={() => setReportModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.analytics.createReport}</button>
+            </div>
+          </form>
+        </Modal>
 
         <div className="flex flex-wrap gap-2">
           {data.custom_reports.map((r) => (

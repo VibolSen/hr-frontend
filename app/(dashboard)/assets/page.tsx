@@ -5,6 +5,7 @@ import { FiBox, FiCornerUpLeft, FiPlus, FiTrash2, FiUserCheck } from "react-icon
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { Modal } from "@/components/Modal";
 
 interface AssetRow {
   id: number;
@@ -25,6 +26,7 @@ export default function AssetsPage() {
   const [assets, setAssets] = useState<AssetRow[]>([]);
   const [employees, setEmployees] = useState<{ id: number; employee_code: string; full_name: string }[]>([]);
   const [form, setForm] = useState({ asset_tag: "", name: "", category: "laptop", serial_number: "" });
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [assignMap, setAssignMap] = useState<Record<number, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +60,7 @@ export default function AssetsPage() {
       });
       setNotice(res.message);
       setForm({ asset_tag: "", name: "", category: "laptop", serial_number: "" });
+      setCreateModalOpen(false);
       await loadAll();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
@@ -104,34 +107,46 @@ export default function AssetsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <FiBox className="w-6 h-6 text-blue-600" />
-          {t.phase8.assetsTitle}
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t.phase8.assetsSubtitle}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <FiBox className="w-6 h-6 text-blue-600" />
+            {t.phase8.assetsTitle}
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t.phase8.assetsSubtitle}</p>
+        </div>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setCreateModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+          >
+            <FiPlus className="w-4 h-4" /> {t.phase8.addAsset}
+          </button>
+        )}
       </div>
 
       {notice && <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
-      {canManage && (
-        <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <input required placeholder={t.phase8.assetTag} value={form.asset_tag} onChange={(e) => setForm({ ...form, asset_tag: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-          <input required placeholder={t.org.name} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+      <Modal open={createModalOpen} onClose={() => setCreateModalOpen(false)} title={t.phase8.addAsset} maxWidth="md">
+        <form onSubmit={handleCreate} className="space-y-3">
+          <input required placeholder={t.phase8.assetTag} value={form.asset_tag} onChange={(e) => setForm({ ...form, asset_tag: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required placeholder={t.org.name} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
             <option value="laptop">Laptop</option>
             <option value="monitor">Monitor</option>
             <option value="phone">Phone</option>
             <option value="badge">Access Badge</option>
             <option value="accessory">Accessory</option>
           </select>
-          <input placeholder={t.phase8.serialNumber} value={form.serial_number} onChange={(e) => setForm({ ...form, serial_number: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-          <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
-            <FiPlus className="w-4 h-4" /> {t.phase8.addAsset}
-          </button>
+          <input placeholder={t.phase8.serialNumber} value={form.serial_number} onChange={(e) => setForm({ ...form, serial_number: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setCreateModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
         </form>
-      )}
+      </Modal>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {assets.length === 0 ? (

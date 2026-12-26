@@ -6,6 +6,7 @@ import { API_BASE_URL, apiRequest, getAuthToken } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface PayrollRunRow {
   id: number;
@@ -77,6 +78,7 @@ export default function PayrollPage() {
   const now = new Date();
   const todayStr = now.toISOString().slice(0, 10);
   const [expForm, setExpForm] = useState({ category: "travel", expense_date: todayStr, amount: "", merchant: "", description: "" });
+  const [openModal, setOpenModal] = useState<null | "expense" | "group">(null);
 
   const loadAll = async () => {
     try {
@@ -135,7 +137,8 @@ export default function PayrollPage() {
       body: JSON.stringify({ ...expForm, amount: Number(expForm.amount) }),
     });
     setNotice(res.message);
-    setExpForm({ category: "travel", expense_date: "2026-12-14", amount: "", merchant: "", description: "" });
+    setExpForm({ category: "travel", expense_date: todayStr, amount: "", merchant: "", description: "" });
+    setOpenModal(null);
     await loadAll();
   };
 
@@ -186,6 +189,7 @@ export default function PayrollPage() {
     });
     setNotice(res.message);
     setGroupForm({ code: "", name: "", country_profile_id: "", pay_frequency: "monthly", pay_day: "25" });
+    setOpenModal(null);
     await loadAll();
   };
 
@@ -301,21 +305,15 @@ export default function PayrollPage() {
 
       {tab === "expenses" && (
         <div className="space-y-4">
-          <form onSubmit={submitExpense} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <select value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-              <option value="travel">Travel</option>
-              <option value="meals">Meals</option>
-              <option value="equipment">Equipment</option>
-              <option value="training">Training</option>
-              <option value="software">Software</option>
-            </select>
-            <input required type="number" step="0.01" placeholder="Amount (USD)" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input placeholder="Merchant" value={expForm.merchant} onChange={(e) => setExpForm({ ...expForm, merchant: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input placeholder={t.helpdesk.description} value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setOpenModal("expense")}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+            >
               <FiPlus className="w-4 h-4" /> {t.payroll.submitExpense}
             </button>
-          </form>
+          </div>
 
           <div className="space-y-2">
             {expenses.map((ex) => (
@@ -357,23 +355,16 @@ export default function PayrollPage() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="font-bold text-base">{t.phase7.payrollGroups}</h2>
-            <form onSubmit={createGroup} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <input required placeholder={t.org.code} value={groupForm.code} onChange={(e) => setGroupForm({ ...groupForm, code: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <input required placeholder={t.org.name} value={groupForm.name} onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-              <select value={groupForm.country_profile_id} onChange={(e) => setGroupForm({ ...groupForm, country_profile_id: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="">{t.phase7.countryProfiles}</option>
-                {countries.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name_en}</option>)}
-              </select>
-              <select value={groupForm.pay_frequency} onChange={(e) => setGroupForm({ ...groupForm, pay_frequency: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-                <option value="monthly">Monthly</option>
-                <option value="biweekly">Bi-Weekly</option>
-                <option value="weekly">Weekly</option>
-              </select>
-              <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
-                {t.phase7.addGroup}
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-bold text-base">{t.phase7.payrollGroups}</h2>
+              <button
+                type="button"
+                onClick={() => setOpenModal("group")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
+                <FiPlus className="w-4 h-4" /> {t.phase7.addGroup}
               </button>
-            </form>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {groups.map((g) => (
                 <div key={g.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -416,6 +407,44 @@ export default function PayrollPage() {
           )}
         </div>
       )}
+      <Modal open={openModal === "expense"} onClose={() => setOpenModal(null)} title={t.payroll.submitExpense} maxWidth="md">
+        <form onSubmit={submitExpense} className="space-y-3">
+          <select value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="travel">Travel</option>
+            <option value="meals">Meals</option>
+            <option value="equipment">Equipment</option>
+            <option value="training">Training</option>
+            <option value="software">Software</option>
+          </select>
+          <input required type="number" step="0.01" placeholder="Amount (USD)" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input placeholder="Merchant" value={expForm.merchant} onChange={(e) => setExpForm({ ...expForm, merchant: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input placeholder={t.helpdesk.description} value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "group"} onClose={() => setOpenModal(null)} title={t.phase7.addGroup} maxWidth="md">
+        <form onSubmit={createGroup} className="space-y-3">
+          <input required placeholder={t.org.code} value={groupForm.code} onChange={(e) => setGroupForm({ ...groupForm, code: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required placeholder={t.org.name} value={groupForm.name} onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <select value={groupForm.country_profile_id} onChange={(e) => setGroupForm({ ...groupForm, country_profile_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="">{t.phase7.countryProfiles}</option>
+            {countries.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name_en}</option>)}
+          </select>
+          <select value={groupForm.pay_frequency} onChange={(e) => setGroupForm({ ...groupForm, pay_frequency: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="monthly">Monthly</option>
+            <option value="biweekly">Bi-Weekly</option>
+            <option value="weekly">Weekly</option>
+          </select>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
     </SubSidebarLayout>
   );
 }

@@ -26,6 +26,7 @@ import { useLocale } from "@/components/LocaleProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
 import { DependentsPanel } from "@/components/DependentsPanel";
+import { Modal } from "@/components/Modal";
 import { CompanyBrandingPanel, NotificationSettingsPanel, SecurityPolicyPanel } from "@/components/SettingsEnterprisePanels";
 
 type SettingsTab = "profile" | "preferences" | "notifications" | "company" | "security_policy" | "security" | "sessions";
@@ -84,6 +85,7 @@ function SettingsContent() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   // Emergency contact form
+  const [contactModalOpen, setContactModalOpen] = useState(false);
   const [contactForm, setContactForm] = useState({
     name: "",
     relationship: "",
@@ -205,6 +207,7 @@ function SettingsContent() {
       });
       setUserProfile(res.user);
       setContactForm({ name: "", relationship: "", phone: "", email: "", is_primary: false });
+      setContactModalOpen(false);
       setNotice(res.message);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
@@ -562,37 +565,54 @@ function SettingsContent() {
           {/* Emergency Contacts CRUD */}
           {user?.employee && (
             <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-              <h2 className="font-bold text-base">{t.settings.emergencyContacts}</h2>
-              <form onSubmit={handleAddContact} className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <input
-                  required
-                  placeholder={t.settings.contactName}
-                  value={contactForm.name}
-                  onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-                />
-                <input
-                  required
-                  placeholder={t.settings.relationship}
-                  value={contactForm.relationship}
-                  onChange={(e) => setContactForm({ ...contactForm, relationship: e.target.value })}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-                />
-                <input
-                  required
-                  placeholder={t.settings.phone}
-                  value={contactForm.phone}
-                  onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-                />
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-bold text-base">{t.settings.emergencyContacts}</h2>
                 <button
-                  type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+                  type="button"
+                  onClick={() => setContactModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
                 >
                   <FiPlus className="w-4 h-4" />
                   {t.settings.addContact}
                 </button>
-              </form>
+              </div>
+
+              <Modal open={contactModalOpen} onClose={() => setContactModalOpen(false)} title={t.settings.addContact} maxWidth="md">
+                <form onSubmit={handleAddContact} className="space-y-3">
+                  <input
+                    required
+                    placeholder={t.settings.contactName}
+                    value={contactForm.name}
+                    onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                  />
+                  <input
+                    required
+                    placeholder={t.settings.relationship}
+                    value={contactForm.relationship}
+                    onChange={(e) => setContactForm({ ...contactForm, relationship: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                  />
+                  <input
+                    required
+                    placeholder={t.settings.phone}
+                    value={contactForm.phone}
+                    onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                  />
+                  <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onClick={() => setContactModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">
+                      {t.app.cancel}
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+                    >
+                      {t.settings.addContact}
+                    </button>
+                  </div>
+                </form>
+              </Modal>
 
               {contacts.length === 0 ? (
                 <p className="text-sm text-slate-500">{t.app.noData}</p>

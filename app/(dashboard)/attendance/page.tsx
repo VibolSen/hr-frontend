@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiAlertTriangle, FiBarChart2, FiCalendar, FiCheck, FiClock, FiFileText, FiMapPin, FiTrendingUp, FiUpload, FiUsers, FiX } from "react-icons/fi";
+import { FiAlertTriangle, FiBarChart2, FiCalendar, FiCheck, FiClock, FiFileText, FiMapPin, FiPlus, FiTrendingUp, FiUpload, FiUsers, FiX } from "react-icons/fi";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { SubSidebarLayout } from "@/components/SubSidebarLayout";
+import { Modal } from "@/components/Modal";
 
 interface AttendanceRow {
   id: number;
@@ -77,6 +78,7 @@ export default function AttendancePage() {
     task_description: "",
     hours: "8",
   });
+  const [openModal, setOpenModal] = useState<null | "overtime" | "timesheet" | "mark">(null);
 
   const loadAll = async () => {
     try {
@@ -150,13 +152,19 @@ export default function AttendancePage() {
 
   const submitOt = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await apiRequest<{ message: string }>("/v1/attendance/overtime", {
-      method: "POST",
-      body: JSON.stringify({ ...otForm, hours: Number(otForm.hours) }),
-    });
-    setNotice(res.message);
-    setOtForm((p) => ({ ...p, reason: "" }));
-    await loadAll();
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>("/v1/attendance/overtime", {
+        method: "POST",
+        body: JSON.stringify({ ...otForm, hours: Number(otForm.hours) }),
+      });
+      setNotice(res.message);
+      setOtForm((p) => ({ ...p, reason: "" }));
+      setOpenModal(null);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const decideOt = async (id: number, status: "approved" | "rejected") => {
@@ -166,22 +174,28 @@ export default function AttendancePage() {
 
   const submitTs = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await apiRequest<{ message: string }>("/v1/attendance/timesheets", {
-      method: "POST",
-      body: JSON.stringify({
-        week_start: tsForm.week_start,
-        entries: [{
-          entry_date: tsForm.entry_date,
-          project_code: tsForm.project_code,
-          task_description: tsForm.task_description,
-          hours: Number(tsForm.hours),
-          is_billable: true,
-        }],
-      }),
-    });
-    setNotice(res.message);
-    setTsForm((p) => ({ ...p, task_description: "" }));
-    await loadAll();
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>("/v1/attendance/timesheets", {
+        method: "POST",
+        body: JSON.stringify({
+          week_start: tsForm.week_start,
+          entries: [{
+            entry_date: tsForm.entry_date,
+            project_code: tsForm.project_code,
+            task_description: tsForm.task_description,
+            hours: Number(tsForm.hours),
+            is_billable: true,
+          }],
+        }),
+      });
+      setNotice(res.message);
+      setTsForm((p) => ({ ...p, task_description: "" }));
+      setOpenModal(null);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const decideTs = async (id: number, status: "approved" | "rejected") => {
@@ -198,6 +212,7 @@ export default function AttendancePage() {
         body: JSON.stringify({ ...markForm, employee_id: Number(markForm.employee_id) }),
       });
       setNotice(res.message);
+      setOpenModal(null);
       await loadAll();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
@@ -298,12 +313,15 @@ export default function AttendancePage() {
 
       {tab === "overtime" && (
         <div className="space-y-4">
-          <form onSubmit={submitOt} className="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <input required type="date" value={otForm.work_date} onChange={(e) => setOtForm({ ...otForm, work_date: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input required type="number" step="0.5" placeholder={t.attendance.hours} value={otForm.hours} onChange={(e) => setOtForm({ ...otForm, hours: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input placeholder={t.leave.reason} value={otForm.reason} onChange={(e) => setOtForm({ ...otForm, reason: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">{t.attendance.submitOvertime}</button>
-          </form>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setOpenModal("overtime")}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+            >
+              <FiPlus className="w-4 h-4" /> {t.attendance.submitOvertime}
+            </button>
+          </div>
           <div className="space-y-2">
             {overtimes.map((ot) => (
               <div key={ot.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center">
@@ -328,13 +346,15 @@ export default function AttendancePage() {
 
       {tab === "timesheets" && (
         <div className="space-y-4">
-          <form onSubmit={submitTs} className="grid grid-cols-1 md:grid-cols-5 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <input required type="date" value={tsForm.entry_date} onChange={(e) => setTsForm({ ...tsForm, entry_date: e.target.value, week_start: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input required placeholder={t.attendance.projectCode} value={tsForm.project_code} onChange={(e) => setTsForm({ ...tsForm, project_code: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input required placeholder={t.helpdesk.description} value={tsForm.task_description} onChange={(e) => setTsForm({ ...tsForm, task_description: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input required type="number" step="0.5" placeholder={t.attendance.hours} value={tsForm.hours} onChange={(e) => setTsForm({ ...tsForm, hours: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">{t.attendance.submitTimesheet}</button>
-          </form>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setOpenModal("timesheet")}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+            >
+              <FiPlus className="w-4 h-4" /> {t.attendance.submitTimesheet}
+            </button>
+          </div>
           <div className="space-y-2">
             {timesheets.map((ts) => (
               <div key={ts.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center">
@@ -376,26 +396,15 @@ export default function AttendancePage() {
 
       {tab === "team" && canApprove && (
         <div className="space-y-4">
-          <form onSubmit={handleMarkAttendance} className="grid grid-cols-1 md:grid-cols-6 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <select required value={markForm.employee_id} onChange={(e) => setMarkForm({ ...markForm, employee_id: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-              <option value="">{t.employees.title}</option>
-              {teamRows.map((r) => (
-                <option key={r.employee_id} value={r.employee_id}>{r.employee_code} — {r.full_name}</option>
-              ))}
-            </select>
-            <input type="date" required value={markForm.work_date} onChange={(e) => setMarkForm({ ...markForm, work_date: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <select value={markForm.status} onChange={(e) => setMarkForm({ ...markForm, status: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-              <option value="present">{t.enums.present}</option>
-              <option value="late">{t.enums.late}</option>
-              <option value="absent">{t.enums.absent}</option>
-              <option value="on_leave">{t.enums.on_leave}</option>
-            </select>
-            <input type="time" value={markForm.clock_in_time} onChange={(e) => setMarkForm({ ...markForm, clock_in_time: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input type="time" value={markForm.clock_out_time} onChange={(e) => setMarkForm({ ...markForm, clock_out_time: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
-              {t.phase6.markAttendance}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setOpenModal("mark")}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+            >
+              <FiPlus className="w-4 h-4" /> {t.phase6.markAttendance}
             </button>
-          </form>
+          </div>
 
           <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
             <table className="w-full text-sm">
@@ -471,6 +480,56 @@ export default function AttendancePage() {
           </table>
         </div>
       )}
+      <Modal open={openModal === "overtime"} onClose={() => setOpenModal(null)} title={t.attendance.submitOvertime} maxWidth="md">
+        <form onSubmit={submitOt} className="space-y-3">
+          <input required type="date" value={otForm.work_date} onChange={(e) => setOtForm({ ...otForm, work_date: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required type="number" step="0.5" placeholder={t.attendance.hours} value={otForm.hours} onChange={(e) => setOtForm({ ...otForm, hours: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input placeholder={t.leave.reason} value={otForm.reason} onChange={(e) => setOtForm({ ...otForm, reason: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "timesheet"} onClose={() => setOpenModal(null)} title={t.attendance.submitTimesheet} maxWidth="md">
+        <form onSubmit={submitTs} className="space-y-3">
+          <input required type="date" value={tsForm.entry_date} onChange={(e) => setTsForm({ ...tsForm, entry_date: e.target.value, week_start: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required placeholder={t.attendance.projectCode} value={tsForm.project_code} onChange={(e) => setTsForm({ ...tsForm, project_code: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required placeholder={t.helpdesk.description} value={tsForm.task_description} onChange={(e) => setTsForm({ ...tsForm, task_description: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input required type="number" step="0.5" placeholder={t.attendance.hours} value={tsForm.hours} onChange={(e) => setTsForm({ ...tsForm, hours: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={openModal === "mark"} onClose={() => setOpenModal(null)} title={t.phase6.markAttendance} maxWidth="md">
+        <form onSubmit={handleMarkAttendance} className="space-y-3">
+          <select required value={markForm.employee_id} onChange={(e) => setMarkForm({ ...markForm, employee_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="">{t.employees.title}</option>
+            {teamRows.map((r) => (
+              <option key={r.employee_id} value={r.employee_id}>{r.employee_code} — {r.full_name}</option>
+            ))}
+          </select>
+          <input type="date" required value={markForm.work_date} onChange={(e) => setMarkForm({ ...markForm, work_date: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <select value={markForm.status} onChange={(e) => setMarkForm({ ...markForm, status: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="present">{t.enums.present}</option>
+            <option value="late">{t.enums.late}</option>
+            <option value="absent">{t.enums.absent}</option>
+            <option value="on_leave">{t.enums.on_leave}</option>
+          </select>
+          <div className="grid grid-cols-2 gap-3">
+            <input type="time" value={markForm.clock_in_time} onChange={(e) => setMarkForm({ ...markForm, clock_in_time: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <input type="time" value={markForm.clock_out_time} onChange={(e) => setMarkForm({ ...markForm, clock_out_time: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setOpenModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.app.save}</button>
+          </div>
+        </form>
+      </Modal>
     </SubSidebarLayout>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FiPlus, FiTrash2, FiUsers } from "react-icons/fi";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useLocale } from "@/components/LocaleProvider";
+import { Modal } from "@/components/Modal";
 
 interface DependentRow {
   id: number;
@@ -29,6 +30,7 @@ export function DependentsPanel({ employeeId }: { employeeId: number }) {
   });
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   const load = async () => {
     const res = await apiRequest<{ data: DependentRow[] }>(`/v1/employees/${employeeId}/dependents`);
@@ -63,6 +65,7 @@ export function DependentsPanel({ employeeId }: { employeeId: number }) {
         is_tax_dependent: true,
         is_insurance_beneficiary: true,
       });
+      setModalOpen(false);
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
@@ -92,9 +95,19 @@ export function DependentsPanel({ employeeId }: { employeeId: number }) {
 
   return (
     <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-      <div className="flex items-center gap-2 font-bold text-base">
-        <FiUsers className="w-5 h-5 text-blue-600" />
-        <h2>{t.phase6.dependents}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-bold text-base">
+          <FiUsers className="w-5 h-5 text-blue-600" />
+          <h2>{t.phase6.dependents}</h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => setModalOpen(true)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+        >
+          <FiPlus className="w-4 h-4" />
+          {t.phase6.addDependent}
+        </button>
       </div>
 
       {notice && (
@@ -108,56 +121,55 @@ export function DependentsPanel({ employeeId }: { employeeId: number }) {
         </div>
       )}
 
-      <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-5 gap-3 items-center">
-        <input
-          required
-          placeholder={t.auth.fullName}
-          value={form.full_name}
-          onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-        />
-        <select
-          value={form.relationship}
-          onChange={(e) => setForm({ ...form, relationship: e.target.value })}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-        >
-          <option value="spouse">{t.phase6.spouse}</option>
-          <option value="child">{t.phase6.child}</option>
-          <option value="parent">{t.phase6.parent}</option>
-          <option value="other">{t.phase6.other}</option>
-        </select>
-        <input
-          type="date"
-          value={form.date_of_birth}
-          onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-        />
-        <div className="flex flex-col gap-1 text-xs">
-          <label className="inline-flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={form.is_tax_dependent}
-              onChange={(e) => setForm({ ...form, is_tax_dependent: e.target.checked })}
-            />
-            {t.phase6.taxDependent}
-          </label>
-          <label className="inline-flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={form.is_insurance_beneficiary}
-              onChange={(e) => setForm({ ...form, is_insurance_beneficiary: e.target.checked })}
-            />
-            {t.phase6.insuranceBeneficiary}
-          </label>
-        </div>
-        <button
-          type="submit"
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
-        >
-          <FiPlus className="w-4 h-4" />
-          {t.phase6.addDependent}
-        </button>
-      </form>
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={t.phase6.addDependent} maxWidth="md">
+        <form onSubmit={handleAdd} className="space-y-3">
+          <input
+            required
+            placeholder={t.auth.fullName}
+            value={form.full_name}
+            onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+          />
+          <select
+            value={form.relationship}
+            onChange={(e) => setForm({ ...form, relationship: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+          >
+            <option value="spouse">{t.phase6.spouse}</option>
+            <option value="child">{t.phase6.child}</option>
+            <option value="parent">{t.phase6.parent}</option>
+            <option value="other">{t.phase6.other}</option>
+          </select>
+          <input
+            type="date"
+            value={form.date_of_birth}
+            onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+          />
+          <div className="flex flex-col gap-2 text-xs">
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={form.is_tax_dependent}
+                onChange={(e) => setForm({ ...form, is_tax_dependent: e.target.checked })}
+              />
+              {t.phase6.taxDependent}
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={form.is_insurance_beneficiary}
+                onChange={(e) => setForm({ ...form, is_insurance_beneficiary: e.target.checked })}
+              />
+              {t.phase6.insuranceBeneficiary}
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">{t.app.cancel}</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">{t.phase6.addDependent}</button>
+          </div>
+        </form>
+      </Modal>
 
       {dependents.length === 0 ? (
         <p className="text-sm text-slate-500">{t.app.noData}</p>

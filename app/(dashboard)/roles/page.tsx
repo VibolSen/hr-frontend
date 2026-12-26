@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiEdit2, FiKey, FiPlus, FiSave, FiSearch, FiShield, FiTrash2, FiUserPlus, FiUsers, FiX } from "react-icons/fi";
+import { FiCopy, FiEdit2, FiKey, FiLogOut, FiPlus, FiRefreshCw, FiSave, FiSearch, FiShield, FiShieldOff, FiTrash2, FiUserPlus, FiUsers, FiX } from "react-icons/fi";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -32,8 +32,19 @@ interface UserRow {
   locale: string;
   status: string;
   mfa_enabled?: boolean;
-  employee?: { id: number; employee_code: string; job_title: string } | null;
+  must_change_password?: boolean;
+  last_login_at?: string | null;
+  tokens_count?: number;
+  employee?: { id: number; employee_code: string; first_name?: string; last_name?: string; job_title: string } | null;
   roles: { id: number; name: string; slug: string }[];
+}
+
+interface UnlinkedEmployee {
+  id: number;
+  employee_code: string;
+  first_name: string;
+  last_name: string;
+  job_title: string;
 }
 
 interface SsoProviderRow {
@@ -53,6 +64,7 @@ export default function RolesPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [unlinkedEmployees, setUnlinkedEmployees] = useState<UnlinkedEmployee[]>([]);
   const [userSearch, setUserSearch] = useState("");
   const [userStatusFilter, setUserStatusFilter] = useState("");
   const [userModalOpen, setUserModalOpen] = useState(false);
@@ -64,7 +76,15 @@ export default function RolesPage() {
     locale: "en",
     status: "active",
     role_id: "",
+    employee_id: "",
   });
+  const [resetTarget, setResetTarget] = useState<UserRow | null>(null);
+  const [resetForm, setResetForm] = useState({
+    password: "",
+    revoke_sessions: true,
+    must_change_password: true,
+  });
+  const [copiedPwd, setCopiedPwd] = useState(false);
   const [ssoProviders, setSsoProviders] = useState<SsoProviderRow[]>([]);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [selectedPermIds, setSelectedPermIds] = useState<number[]>([]);
@@ -77,12 +97,13 @@ export default function RolesPage() {
     const [r, p, u, s] = await Promise.all([
       apiRequest<{ data: Role[] }>("/v1/rbac/roles"),
       apiRequest<{ data: Permission[] }>("/v1/rbac/permissions"),
-      apiRequest<{ data: UserRow[] }>("/v1/rbac/users"),
+      apiRequest<{ data: UserRow[]; unlinked_employees?: UnlinkedEmployee[] }>("/v1/rbac/users"),
       apiRequest<{ data: SsoProviderRow[] }>("/v1/rbac/sso-providers"),
     ]);
     setRoles(r.data);
     setPermissions(p.data);
     setUsers(u.data);
+    setUnlinkedEmployees(u.unlinked_employees ?? []);
     setSsoProviders(s.data);
     if (r.data.length > 0 && !selectedRole) {
       setSelectedRole(r.data[0]);
@@ -155,6 +176,7 @@ export default function RolesPage() {
       locale: "en",
       status: "active",
       role_id: roles[0] ? String(roles[0].id) : "",
+      employee_id: "",
     });
     setUserModalOpen(true);
   };
@@ -169,8 +191,72 @@ export default function RolesPage() {
       locale: u.locale || "en",
       status: u.status || "active",
       role_id: u.roles[0] ? String(u.roles[0].id) : "",
+      employee_id: u.employee ? String(u.employee.id) : "",
     });
     setUserModalOpen(true);
+  };
+
+  const generateStrongPassword = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%";
+    let out = "";
+    for (let i = 0; i < 14; i++) {
+      out += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return out;
+  };
+
+  const openResetPasswordModal = (u: UserRow) => {
+    setError(null);
+    setCopiedPwd(false);
+    setResetTarget(u);
+    setResetForm({
+      password: generateStrongPassword(),
+      revoke_sessions: true,
+      must_change_password: true,
+    });
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>(`/v1/rbac/users/${resetTarget.id}/reset-password`, {
+        method: "POST",
+        body: JSON.stringify(resetForm),
+      });
+      setNotice(res.message);
+      setResetTarget(null);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
+  };
+
+  const handleResetMfa = async (u: UserRow) => {
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>(`/v1/rbac/users/${u.id}/reset-mfa`, {
+        method: "POST",
+      });
+      setNotice(res.message);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
+  };
+
+  const handleRevokeUserSessions = async (u: UserRow) => {
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>(`/v1/rbac/users/${u.id}/revoke-sessions`, {
+        method: "POST",
+      });
+      setNotice(res.message);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.app.errorGeneric);
+    }
   };
 
   const handleSaveUser = async (e: React.FormEvent) => {
@@ -183,6 +269,7 @@ export default function RolesPage() {
         locale: userForm.locale,
         status: userForm.status,
         role_id: userForm.role_id ? Number(userForm.role_id) : null,
+        employee_id: userForm.employee_id ? Number(userForm.employee_id) : null,
       };
       if (userForm.password) payload.password = userForm.password;
 
@@ -404,7 +491,7 @@ export default function RolesPage() {
                   <th className="px-4 py-3">{t.org.name}</th>
                   <th className="px-4 py-3">{t.auth.email}</th>
                   <th className="px-4 py-3">{t.app.status}</th>
-                  <th className="px-4 py-3">{t.app.language}</th>
+                  <th className="px-4 py-3">{t.userMgmt.lastLogin}</th>
                   <th className="px-4 py-3">{t.rbac.roleName}</th>
                   {canManage && <th className="px-4 py-3 text-right">{t.app.actions}</th>}
                 </tr>
@@ -444,7 +531,14 @@ export default function RolesPage() {
                           {u.status === "active" ? t.enums.active : t.userMgmt.inactive}
                         </span>
                       </td>
-                      <td className="px-4 py-3 uppercase text-xs font-semibold">{u.locale}</td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        <p className="font-mono">
+                          {u.last_login_at ? u.last_login_at.slice(0, 16).replace("T", " ") : t.userMgmt.never}
+                        </p>
+                        <p className="text-[11px] uppercase text-slate-400">
+                          {u.locale} · {u.tokens_count ?? 0} {t.settings.sessionsTab}
+                        </p>
+                      </td>
                       <td className="px-4 py-3">
                         <select
                           disabled={!canManage}
@@ -464,7 +558,39 @@ export default function RolesPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
+                              onClick={() => openResetPasswordModal(u)}
+                              title={t.userMgmt.resetPassword}
+                              aria-label={t.userMgmt.resetPassword}
+                              className="p-1.5 rounded-lg text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                            >
+                              <FiKey className="w-3.5 h-3.5" />
+                            </button>
+                            {u.mfa_enabled && (
+                              <button
+                                type="button"
+                                onClick={() => void handleResetMfa(u)}
+                                title={t.userMgmt.resetMfa}
+                                aria-label={t.userMgmt.resetMfa}
+                                className="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
+                              >
+                                <FiShieldOff className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {!isSelf && (u.tokens_count ?? 0) > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => void handleRevokeUserSessions(u)}
+                                title={t.userMgmt.forceLogout}
+                                aria-label={t.userMgmt.forceLogout}
+                                className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              >
+                                <FiLogOut className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
                               onClick={() => openEditUser(u)}
+                              title={t.app.edit}
                               aria-label={t.app.edit}
                               className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                             >
@@ -564,12 +690,119 @@ export default function RolesPage() {
                     <option value="inactive">{t.userMgmt.inactive}</option>
                   </select>
                 </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1 text-slate-500">
+                    {t.userMgmt.linkEmployee}
+                  </label>
+                  <select
+                    value={userForm.employee_id}
+                    onChange={(e) => setUserForm({ ...userForm, employee_id: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                  >
+                    <option value="">{t.userMgmt.noEmployeeLink}</option>
+                    {editingUser?.employee && (
+                      <option value={editingUser.employee.id}>
+                        {editingUser.employee.employee_code} — {editingUser.employee.job_title}
+                      </option>
+                    )}
+                    {unlinkedEmployees.map((emp) => (
+                      <option key={emp.id} value={emp.id}>
+                        {emp.employee_code} — {emp.first_name} {emp.last_name} ({emp.job_title})
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <button type="button" onClick={() => setUserModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold">
                     {t.app.cancel}
                   </button>
                   <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
                     {t.app.save}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {resetTarget && (
+            <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+              <form
+                onSubmit={handleResetPassword}
+                className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-2xl"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-bold text-base flex items-center gap-2">
+                      <FiKey className="w-4 h-4 text-amber-600" /> {t.userMgmt.resetPassword}
+                    </h3>
+                    <p className="text-xs text-slate-500">{resetTarget.name} ({resetTarget.email})</p>
+                  </div>
+                  <button type="button" onClick={() => setResetTarget(null)} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <FiX className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    required
+                    minLength={8}
+                    value={resetForm.password}
+                    onChange={(e) => {
+                      setCopiedPwd(false);
+                      setResetForm({ ...resetForm, password: e.target.value });
+                    }}
+                    className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCopiedPwd(false);
+                      setResetForm({ ...resetForm, password: generateStrongPassword() });
+                    }}
+                    title={t.userMgmt.generatePassword}
+                    className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <FiRefreshCw className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(resetForm.password);
+                      setCopiedPwd(true);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <FiCopy className="w-3.5 h-3.5" /> {copiedPwd ? t.userMgmt.copied : t.userMgmt.copyPassword}
+                  </button>
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={resetForm.revoke_sessions}
+                      onChange={(e) => setResetForm({ ...resetForm, revoke_sessions: e.target.checked })}
+                      className="accent-blue-600"
+                    />
+                    <span>{t.userMgmt.revokeSessions}</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={resetForm.must_change_password}
+                      onChange={(e) => setResetForm({ ...resetForm, must_change_password: e.target.checked })}
+                      className="accent-blue-600"
+                    />
+                    <span>{t.userMgmt.mustChangePassword}</span>
+                  </label>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button type="button" onClick={() => setResetTarget(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold">
+                    {t.app.cancel}
+                  </button>
+                  <button type="submit" className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">
+                    {t.userMgmt.resetPassword}
                   </button>
                 </div>
               </form>

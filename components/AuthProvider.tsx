@@ -31,6 +31,7 @@ export interface AuthUser {
   currency: string;
   status: string;
   mfa_enabled: boolean;
+  must_change_password?: boolean;
   avatar_path?: string | null;
   avatar_url?: string | null;
   roles: { id: number; name: string; slug: string }[];

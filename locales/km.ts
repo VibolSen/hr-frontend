@@ -533,4 +533,14 @@ export const km = {
     quickSearchPlaceholder: "ស្វែងរកបុគ្គលិក ឯកសារ សំណើជំនួយ ឬចូលទៅកាន់ទំព័រ...",
     quickSearchShortcut: "ស្វែងរករហ័ស",
   },
+  userMgmt: {
+    addUser: "បន្ថែមអ្នកប្រើប្រាស់",
+    editUser: "កែប្រែអ្នកប្រើប្រាស់",
+    inactive: "អសកម្ម",
+    suspend: "ផ្អាកគណនី",
+    activate: "បើកដំណើរការ",
+    passwordOptional: "ពាក្យសម្ងាត់ថ្មី (ទុកទំនេរដើម្បីរក្សាពាក្យសម្ងាត់ចាស់)",
+    mfaOn: "MFA បើក",
+    you: "អ្នក",
+  },
 } as const;

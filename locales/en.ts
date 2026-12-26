@@ -533,6 +533,16 @@ export const en = {
     quickSearchPlaceholder: "Search employees, documents, tickets, or jump to a page...",
     quickSearchShortcut: "Quick Search",
   },
+  userMgmt: {
+    addUser: "Add User",
+    editUser: "Edit User",
+    inactive: "Inactive",
+    suspend: "Suspend",
+    activate: "Activate",
+    passwordOptional: "New Password (leave blank to keep current)",
+    mfaOn: "MFA ON",
+    you: "You",
+  },
 } as const;
 
 export type TranslationDict = typeof en;
